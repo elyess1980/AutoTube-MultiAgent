@@ -1,20 +1,63 @@
-"""Entry point. For now it only checks the setup."""
+"""AutoTube command line (step 4: topic ideas and script)."""
 
+import argparse
+import sys
 from pathlib import Path
 
 import yaml
 
-from database.db import connect
+from agents.specialists.research_agent.agent import suggest_topics
+from database import db
+from governance.guardrails.safety import redact_secrets, setup_logging
+from orchestration.graph import build_graph
+from orchestration.router import LLMError, ModelRouter
+from tools.definitions.http import ToolError
 
 ROOT = Path(__file__).parent
 
 
-def main() -> None:
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--suggest", action="store_true", help="propose topics")
+    group.add_argument("--topic", help="write a script for a new topic")
+    group.add_argument("--resume", type=int, help="continue a video by its id")
+    args = parser.parse_args()
+    setup_logging()
     rules = yaml.safe_load((ROOT / "governance/policies/rules.yaml").read_text(encoding="utf-8"))
-    connect().close()
-    print("AutoTube setup OK")
-    print("Primary model:", rules["models"]["primary"])
+    router = ModelRouter(rules["models"]["primary"], rules["models"]["fallback"])
+    conn = db.connect()
+    try:
+        if args.suggest:
+            for topic in suggest_topics(router):
+                used = " (already used)" if db.topic_key(topic) in {
+                    r["topic_key"] for r in conn.execute("SELECT topic_key FROM videos")} else ""
+                print(f"- {topic}{used}")
+            return 0
+        if args.topic:
+            video_id = db.add_topic(conn, args.topic)
+        else:
+            video_id = args.resume
+        row = conn.execute("SELECT topic FROM videos WHERE id = ?", (video_id,)).fetchone()
+        if row is None:
+            raise ValueError(f"unknown video: {video_id}")
+        folder = ROOT / "output" / "videos" / str(video_id)
+        print(f"Video id: {video_id} (resume with: --resume {video_id})")
+        graph = build_graph(router, conn, rules["content"]["max_revision_rounds"])
+        result = graph.invoke({"video_id": video_id, "topic": row["topic"],
+                               "folder": str(folder), "problems": []})
+        print(f"Status: {db.get_status(conn, video_id)}")
+        for problem in result["problems"]:
+            print("UNRESOLVED:", problem)
+        print("Script:", folder / "script.md")
+        return 1 if result["problems"] else 0
+    except (LLMError, ToolError, ValueError) as exc:
+        print("STOPPED:", redact_secrets(str(exc)))
+        return 2
+    finally:
+        print(f"Tokens used: {router.tokens_used} | fallback used: {router.fallbacks_used}")
+        conn.close()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -28,3 +28,11 @@ Live check: scripts/check_tools.py.
 
 Defect D1 (environment): arXiv failed with CERTIFICATE_VERIFY_FAILED in Python while curl got 200.
 Fix: truststore (OS certificate verification) in tools/definitions/http.py.
+
+## Agents (step 4)
+LangGraph: research -> plan -> write -> review (max 2 revisions per section). Strict JSON schema,
+pacing for 8000 tokens/minute, run budget 150000 tokens, fallback model, resume from saved files.
+Change from the approved design: code calls the research tools; the model does not run a free
+tool loop (fewer tokens, less injection risk). Tool Calling and Agent Loop move to LATER.
+Limits: a quote found on the page does not prove it supports the claim; model review can miss
+errors; pages are read only up to 6000 characters. Pipeline tested with a fake model only.

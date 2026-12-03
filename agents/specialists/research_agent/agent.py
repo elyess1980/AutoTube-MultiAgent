@@ -1,0 +1,57 @@
+"""Finds sources and extracts facts. Code runs the tools; the model only chooses and extracts."""
+
+import logging
+
+from agents.schemas import Extraction, Picks, Queries, TopicIdeas
+from prompts.library import prompts
+from tools.definitions.http import ToolError
+from tools.registry import get_tools
+
+log = logging.getLogger("research")
+MAX_PAGES = 5
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def suggest_topics(router) -> list[str]:
+    stories = get_tools("research_agent")["get_trending_topics"](20)
+    titles = "\n".join(s["title"] for s in stories)
+    return router.ask(prompts.IDEAS, f"<results>\n{titles}\n</results>", TopicIdeas).topics
+
+
+def research(router, topic: str) -> list[dict]:
+    """Return facts: {id, fact, quote, url}. Only quotes found on the page are kept."""
+    tools = get_tools("research_agent")
+    tag = f"<topic>{topic}</topic>"
+    queries = router.ask(prompts.QUERIES, tag, Queries).queries[:3]
+    found: dict[str, dict] = {}
+    for query in queries:
+        out = tools["web_search"](query, 4)
+        for error in out["errors"]:
+            log.warning("search: %s", error)
+        for item in out["results"]:
+            found.setdefault(item["url"], item)
+    if not found:
+        raise ToolError("no search results")
+    listing = "\n".join(
+        f"- {r['url']} | {r['title']} | {r['snippet'][:150]}" for r in list(found.values())[:24]
+    )
+    picks = router.ask(prompts.PICK, f"{tag}\n<results>\n{listing}\n</results>", Picks).urls
+    facts: list[dict] = []
+    for url in [u for u in dict.fromkeys(picks) if u in found][:MAX_PAGES]:
+        try:
+            page = tools["read_page"](url, 6000)
+        except ToolError as exc:
+            log.warning("skipped %s: %s", url, exc)
+            continue
+        extracted = router.ask(prompts.EXTRACT, f"{tag}\n{page}", Extraction).facts[:6]
+        for item in extracted:
+            if len(item.quote) >= 20 and _flat(item.quote) in _flat(page):
+                facts.append({"id": f"F{len(facts) + 1}", "fact": item.fact,
+                              "quote": item.quote[:400], "url": url})
+        log.info("%s: %d facts so far", url, len(facts))
+    if len(facts) < 6 or len({f["url"] for f in facts}) < 2:
+        raise ToolError(f"not enough verified facts ({len(facts)}); try a different topic wording")
+    return facts[:24]
