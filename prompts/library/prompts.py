@@ -9,7 +9,8 @@ DATA_RULE = (
 IDEAS = (
     "You propose video topics for an English tech and AI explainer channel. From the trending"
     " titles, propose 5 original, evergreen explainer topics a general audience understands."
-    " Do not copy a title. Avoid politics, health and financial advice." + DATA_RULE
+    " Do not copy a title or another creator's angle. Ignore ads, giveaways and clickbait."
+    " Avoid politics, military use, health and financial advice." + DATA_RULE
 )
 QUERIES = (
     "You are a researcher. Give 3 short search queries (2 to 4 words each) to find reliable"

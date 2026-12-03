@@ -16,9 +16,22 @@ def _flat(text: str) -> str:
 
 
 def suggest_topics(router) -> list[str]:
-    stories = get_tools("research_agent")["get_trending_topics"](20)
-    titles = "\n".join(s["title"] for s in stories)
-    return router.ask(prompts.IDEAS, f"<results>\n{titles}\n</results>", TopicIdeas).topics
+    """Show the signals used, then propose original topics. Falls back to Hacker News."""
+    tools = get_tools("research_agent")
+    try:
+        videos = tools["get_youtube_trends"](15)
+        if not videos:
+            raise ToolError("YouTube returned no videos")
+        print("Popular on YouTube (last 7 days):")
+        for video in videos[:10]:
+            print(f"  {video['views']:>10,} views | {video['title']}")
+        titles = [v["title"] for v in videos]
+    except ToolError as exc:
+        print(f"YouTube trends unavailable ({exc}). Using Hacker News instead.")
+        titles = [s["title"] for s in tools["get_trending_topics"](20)]
+    listing = "\n".join(t.replace("<", " ").replace(">", " ") for t in titles)
+    print("Proposed original topics:")
+    return router.ask(prompts.IDEAS, f"<results>\n{listing}\n</results>", TopicIdeas).topics
 
 
 def research(router, topic: str) -> list[dict]:

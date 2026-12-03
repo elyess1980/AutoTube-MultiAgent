@@ -36,3 +36,7 @@ Change from the approved design: code calls the research tools; the model does n
 tool loop (fewer tokens, less injection risk). Tool Calling and Agent Loop move to LATER.
 Limits: a quote found on the page does not prove it supports the claim; model review can miss
 errors; pages are read only up to 6000 characters. Pipeline tested with a fake model only.
+
+## YouTube trend signal
+search.list (last 7 days, category 28, medium length, by views) then videos.list. Titles and view
+counts only, used as ideas. No official tech trending chart exists. Not yet run live.

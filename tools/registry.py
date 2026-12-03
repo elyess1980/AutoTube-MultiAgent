@@ -3,16 +3,19 @@
 from tools.definitions.duplicate_tool import check_duplicate
 from tools.definitions.reader_tool import read_page
 from tools.definitions.search_tool import web_search
-from tools.definitions.trending_tool import get_trending_topics
+from tools.definitions.trending_tool import get_trending_topics, get_youtube_trends
 
 TOOLS = {
     "get_trending_topics": get_trending_topics,
+    "get_youtube_trends": get_youtube_trends,
     "web_search": web_search,
     "read_page": read_page,
     "check_duplicate": check_duplicate,
 }
 AGENT_TOOLS = {
-    "research_agent": ("get_trending_topics", "web_search", "read_page", "check_duplicate"),
+    "research_agent": (
+        "get_youtube_trends", "get_trending_topics", "web_search", "read_page", "check_duplicate",
+    ),
     "writer_agent": (),
     "review_agent": ("read_page",),
 }

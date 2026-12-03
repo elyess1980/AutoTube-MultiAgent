@@ -92,3 +92,23 @@ def test_certificates_are_always_verified():
     context = http.tls_context()
     assert context.verify_mode.name == "CERT_REQUIRED"
     assert context.check_hostname
+
+
+def test_youtube_trends_sorted_by_views(monkeypatch):
+    monkeypatch.setenv("YOUTUBE_API_KEY", "test-key")
+
+    def fetcher(url, **kwargs):
+        if "/search?" in url:
+            body = {"items": [{"id": {"videoId": "a"}}, {"id": {"videoId": "b"}}]}
+        else:
+            body = {"items": [
+                {"id": "a", "snippet": {"title": "Small &amp; new"},
+                 "statistics": {"viewCount": "5"}},
+                {"id": "b", "snippet": {"title": "Big"}, "statistics": {"viewCount": "90"}}]}
+        return json.dumps(body).encode(), "application/json"
+
+    videos = registry.TOOLS["get_youtube_trends"](fetcher=fetcher)
+    assert [v["title"] for v in videos] == ["Big", "Small & new"]
+    monkeypatch.delenv("YOUTUBE_API_KEY")
+    with pytest.raises(http.ToolError):
+        registry.TOOLS["get_youtube_trends"](fetcher=fetcher)
