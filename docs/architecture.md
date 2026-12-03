@@ -12,3 +12,9 @@ Groq account limits, structured output, real-footage rendering, Pexels, YouTube,
 ## Notes
 - Piper code is GPL-3.0; the voice model card states a public-domain dataset.
 - Duplicate detection is textual only.
+
+## Guardrails (step 2)
+governance/guardrails/safety.py: web text cleaning, URL check, log redaction, asset licences,
+claim sources. Unit tests only; not yet connected to agents or tools.
+Limits: injection patterns are English and bypassable; claim support is not verified;
+DNS-level URL checks come with the fetch tool (step 3).
