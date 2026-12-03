@@ -1,0 +1,20 @@
+# Editable project rules. "Approval before upload" is also enforced in code.
+video:
+  width: 1920
+  height: 1080
+  min_minutes: 5
+  max_minutes: 8
+  per_week: 3
+content:
+  language: en
+  every_claim_needs_source: true
+  independent_sources_for_news: 2
+  max_revision_rounds: 2
+upload:
+  require_human_approval: true
+  privacy: private
+models:
+  primary: openai/gpt-oss-120b
+  fallback: openai/gpt-oss-20b
+voice:
+  piper_model: en_US-ljspeech-medium
