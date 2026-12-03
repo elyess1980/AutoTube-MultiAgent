@@ -28,7 +28,7 @@ SECRET_PATTERNS = [
     r"(?i)bearer\s+[A-Za-z0-9._\-]{20,}",
     r"(?i)\b[A-Z0-9_]*(API_KEY|SECRET|TOKEN)\s*=\s*\S+",
 ]
-ALLOWED_LICENSES = {"pexels", "public-domain", "cc0", "own-work"}
+ALLOWED_LICENSES = {"pixabay", "public-domain", "cc0", "own-work"}
 
 
 def normalize(text: str) -> str:

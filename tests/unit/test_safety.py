@@ -63,7 +63,7 @@ def test_secrets_never_reach_log_lines():
 
 def test_asset_needs_licence_and_source():
     assert safety.check_asset({"license": "unknown"})
-    good = {"license": "pexels", "source_url": "https://www.pexels.com/video/1/"}
+    good = {"license": "pixabay", "source_url": "https://pixabay.com/videos/id-1/"}
     assert safety.check_asset(good) == []
 
 

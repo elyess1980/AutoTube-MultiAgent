@@ -18,3 +18,13 @@ governance/guardrails/safety.py: web text cleaning, URL check, log redaction, as
 claim sources. Unit tests only; not yet connected to agents or tools.
 Limits: injection patterns are English and bypassable; claim support is not verified;
 DNS-level URL checks come with the fetch tool (step 3).
+
+## Tools (step 3)
+Hacker News (trending), Wikipedia, arXiv, Hacker News search, safe page reader, topic check,
+Pixabay videos (replaces Pexels: new Pexels API keys are paused). Registry limits tools per agent.
+Limits: no general web search; Wikipedia and Hacker News are leads, prefer primary sources;
+DNS rebinding between check and fetch is not prevented; unit tests use fake responses.
+Live check: scripts/check_tools.py.
+
+Defect D1 (environment): arXiv failed with CERTIFICATE_VERIFY_FAILED in Python while curl got 200.
+Fix: truststore (OS certificate verification) in tools/definitions/http.py.
