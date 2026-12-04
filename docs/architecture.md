@@ -40,3 +40,30 @@ errors; pages are read only up to 6000 characters. Pipeline tested with a fake m
 ## YouTube trend signal
 search.list (last 7 days, category 28, medium length, by views) then videos.list. Titles and view
 counts only, used as ideas. No official tech trending chart exists. Not yet run live.
+
+## First live script run
+26651 tokens, no fallback; reviewer rejected unsupported statements. Defect D2 (system): sections of
+143 and 145 words blocked a script because the per-section minimum (150) was stricter than the real
+requirement. Fix: section guard 130-240, whole script 870-1370 words, prompt asks 185-215.
+
+## Quality changes after the first script (D3, system)
+The first script missed core concepts, repeated one fact and presented an imagined result as real.
+Added: essential concepts drive research and planning, one fact per section, writer rules 7-9,
+whole-script final editor with one revision round, --regenerate. Not yet run live. Model reviews
+can still miss errors; human review stays required.
+
+## Theme change
+Channel is now "How It Works". YouTube query broadened, title filter added. Sources are still
+Wikipedia, arXiv and Hacker News, which are weaker outside science and technology.
+
+## Second live run (regenerate)
+45203 tokens, no fallback; blocked on unexplained terms and one 120-word section. arXiv returned
+429. Change: two final-editor rounds, stricter jargon rule, length reminder on rewrites.
+
+## D4 (system): revisions did not converge
+The writer had to explain every term while the section reviewer rejected anything without a source,
+and research picked advanced pages. Approved by the owner: definitions and announced analogies need
+no source; research and writing target beginners. Facts and numbers still need sources.
+
+## D5 (system): fact ids inside narration
+"(F12)" appeared in the spoken text and tripped the number check. Fix: stripped in code.

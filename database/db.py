@@ -87,3 +87,12 @@ def _move(conn: sqlite3.Connection, video_id: int, new: VideoStatus, sha: str | 
             "UPDATE videos SET status = ?, approved_sha256 = ? WHERE id = ?",
             (new, sha, video_id),
         )
+
+
+def reset_for_rewrite(conn: sqlite3.Connection, video_id: int) -> None:
+    """Start the script again. Cancels any approval. Uploaded videos are never reset."""
+    if get_status(conn, video_id) is VideoStatus.UPLOADED:
+        raise PermissionError("this video is already uploaded")
+    with conn:
+        conn.execute("UPDATE videos SET status = ?, approved_sha256 = NULL WHERE id = ?",
+                     (VideoStatus.IDEA, video_id))

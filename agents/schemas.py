@@ -55,3 +55,22 @@ class Section(Strict):
 class Review(Strict):
     verdict: Literal["pass", "revise"]
     problems: list[str]
+
+
+class Concept(Strict):
+    name: str
+    query: str
+
+
+class Concepts(Strict):
+    concepts: list[Concept]
+
+
+class Issue(Strict):
+    section: int
+    problem: str
+
+
+class ScriptReview(Strict):
+    missing_concepts: list[str]
+    issues: list[Issue]

@@ -2,13 +2,14 @@
 
 import logging
 
-from agents.schemas import Extraction, Picks, Queries, TopicIdeas
+from agents.schemas import Concepts, Extraction, Picks, TopicIdeas
 from prompts.library import prompts
 from tools.definitions.http import ToolError
 from tools.registry import get_tools
 
 log = logging.getLogger("research")
-MAX_PAGES = 5
+MAX_PAGES = 6
+FACTS_PER_PAGE = 4
 
 
 def _flat(text: str) -> str:
@@ -34,22 +35,29 @@ def suggest_topics(router) -> list[str]:
     return router.ask(prompts.IDEAS, f"<results>\n{listing}\n</results>", TopicIdeas).topics
 
 
-def research(router, topic: str) -> list[dict]:
+def essential_concepts(router, topic: str) -> list[dict]:
+    answer = router.ask(prompts.CONCEPTS, f"<topic>{topic}</topic>", Concepts)
+    return [c.model_dump() for c in answer.concepts[:5]]
+
+
+def research(router, topic: str, concepts: list[dict]) -> list[dict]:
     """Return facts: {id, fact, quote, url}. Only quotes found on the page are kept."""
     tools = get_tools("research_agent")
     tag = f"<topic>{topic}</topic>"
-    queries = router.ask(prompts.QUERIES, tag, Queries).queries[:3]
+    names = "; ".join(c["name"] for c in concepts)
+    tag += f"\n<topic>Concepts to cover: {names}</topic>"
+    queries = [c["query"] for c in concepts]
     found: dict[str, dict] = {}
     for query in queries:
         out = tools["web_search"](query, 4)
         for error in out["errors"]:
             log.warning("search: %s", error)
-        for item in out["results"]:
+        for item in out["results"][:9]:
             found.setdefault(item["url"], item)
     if not found:
         raise ToolError("no search results")
     listing = "\n".join(
-        f"- {r['url']} | {r['title']} | {r['snippet'][:150]}" for r in list(found.values())[:24]
+        f"- {r['url']} | {r['title']} | {r['snippet'][:100]}" for r in list(found.values())[:30]
     )
     picks = router.ask(prompts.PICK, f"{tag}\n<results>\n{listing}\n</results>", Picks).urls
     facts: list[dict] = []
@@ -59,7 +67,7 @@ def research(router, topic: str) -> list[dict]:
         except ToolError as exc:
             log.warning("skipped %s: %s", url, exc)
             continue
-        extracted = router.ask(prompts.EXTRACT, f"{tag}\n{page}", Extraction).facts[:6]
+        extracted = router.ask(prompts.EXTRACT, f"{tag}\n{page}", Extraction).facts[:FACTS_PER_PAGE]
         for item in extracted:
             if len(item.quote) >= 20 and _flat(item.quote) in _flat(page):
                 facts.append({"id": f"F{len(facts) + 1}", "fact": item.fact,

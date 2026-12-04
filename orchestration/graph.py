@@ -8,9 +8,14 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from agents.schemas import Section
-from agents.specialists.research_agent.agent import research
-from agents.specialists.review_agent.agent import review
-from agents.specialists.writer_agent.agent import plan, write_section
+from agents.specialists.research_agent.agent import essential_concepts, research
+from agents.specialists.review_agent.agent import (
+    MAX_TOTAL,
+    MIN_TOTAL,
+    review,
+    review_script,
+)
+from agents.specialists.writer_agent.agent import clean_narration, plan, write_section
 from database import db
 from orchestration.state import VideoStatus as S
 
@@ -47,14 +52,19 @@ def _section_facts(facts: list[dict], planned: dict) -> list[dict]:
     return (chosen or facts)[:8]
 
 
-def render_markdown(title: str, sections: list[dict], facts: list[dict]) -> str:
+def _others(outline: dict, number: int) -> str:
+    return "; ".join(s["heading"] for n, s in enumerate(outline["sections"], 1) if n != number)
+
+
+def render_markdown(title: str, sections: list[dict], facts: list[dict],
+                    unresolved: list[str]) -> str:
     by_id = {f["id"]: f for f in facts}
     words = sum(len(s["narration"].split()) for s in sections)
     lines = [f"# {title}", "", f"Words: {words} (about {words / 172:.1f} min, estimate)", ""]
+    for problem in unresolved:
+        lines.append(f"**UNRESOLVED:** {problem}  ")
     for s in sections:
         lines += [f"## {s['heading']}", "", s["narration"], ""]
-        if s["problems"]:
-            lines += ["**UNRESOLVED:** " + "; ".join(s["problems"]), ""]
         for claim in s["claims"]:
             urls = sorted({by_id[i]["url"] for i in claim["fact_ids"] if i in by_id})
             lines.append(f"- Claim: {claim['text']}  ")
@@ -67,14 +77,19 @@ def render_markdown(title: str, sections: list[dict], facts: list[dict]) -> str:
 def build_graph(router, conn, max_rounds: int = 2):
     def research_node(state: State):
         if _load(state["folder"], "facts.json") is None:
-            _save(state["folder"], "facts.json", research(router, state["topic"]))
+            concepts = _load(state["folder"], "concepts.json")
+            if concepts is None:
+                concepts = essential_concepts(router, state["topic"])
+                _save(state["folder"], "concepts.json", concepts)
+            _save(state["folder"], "facts.json", research(router, state["topic"], concepts))
         _advance(conn, state["video_id"], S.IDEA, S.RESEARCHED)
         return {}
 
     def plan_node(state: State):
         if _load(state["folder"], "outline.json") is None:
             facts = _load(state["folder"], "facts.json")
-            outline = plan(router, state["topic"], facts)
+            concepts = _load(state["folder"], "concepts.json") or []
+            outline = plan(router, state["topic"], facts, concepts)
             _save(state["folder"], "outline.json", outline.model_dump())
         return {}
 
@@ -85,7 +100,8 @@ def build_graph(router, conn, max_rounds: int = 2):
             if _load(folder, f"draft_{n}.json") is None:
                 log.info("writing section %d", n)
                 section = write_section(router, outline["title"], planned,
-                                        _section_facts(facts, planned))
+                                        _section_facts(facts, planned),
+                                        others=_others(outline, n))
                 _save(folder, f"draft_{n}.json", section.model_dump())
         _advance(conn, state["video_id"], S.RESEARCHED, S.SCRIPTED)
         return {}
@@ -93,27 +109,57 @@ def build_graph(router, conn, max_rounds: int = 2):
     def review_node(state: State):
         folder = state["folder"]
         facts, outline = _load(folder, "facts.json"), _load(folder, "outline.json")
-        sections, unresolved = [], []
-        for n, planned in enumerate(outline["sections"], 1):
-            chosen = _section_facts(facts, planned)
-            section = Section.model_validate(_load(folder, f"draft_{n}.json"))
-            problems = review(router, section, chosen)
+        concepts = _load(folder, "concepts.json") or []
+        planned_list = outline["sections"]
+        drafts = [Section.model_validate(_load(folder, f"draft_{n}.json"))
+                  for n in range(1, len(planned_list) + 1)]
+        for n, draft in enumerate(drafts, 1):
+            draft.narration = clean_narration(draft.narration)
+            _save(folder, f"draft_{n}.json", draft.model_dump())
+
+        def rewrite(n: int, problems: list[str]) -> None:
+            planned = planned_list[n - 1]
+            drafts[n - 1] = write_section(
+                router, outline["title"], planned, _section_facts(facts, planned),
+                drafts[n - 1].narration,
+                [*problems, "keep the narration between 185 and 215 words"], _others(outline, n))
+            _save(folder, f"draft_{n}.json", drafts[n - 1].model_dump())
+
+        def check(n: int) -> list[str]:
+            problems = review(router, drafts[n - 1], _section_facts(facts, planned_list[n - 1]))
             for round_number in range(max_rounds):
                 if not problems:
                     break
                 log.info("section %d, revision %d: %s", n, round_number + 1, problems)
-                section = write_section(router, outline["title"], planned, chosen,
-                                        section.narration, problems)
-                _save(folder, f"draft_{n}.json", section.model_dump())
-                problems = review(router, section, chosen)
-            unresolved += [f"section {n}: {p}" for p in problems]
-            sections.append({**section.model_dump(), "heading": planned["heading"],
-                             "problems": problems})
+                rewrite(n, problems)
+                problems = review(router, drafts[n - 1],
+                                  _section_facts(facts, planned_list[n - 1]))
+            return problems
+
+        section_problems = {n: check(n) for n in range(1, len(drafts) + 1)}
+        overall = review_script(router, outline["title"], drafts, concepts)
+        for _ in range(2):  # at most two whole-script revision rounds
+            flagged = sorted({n for n, _ in overall if n})
+            if not flagged:
+                break
+            for n in flagged:
+                problems = [p for m, p in overall if m in (n, 0)]
+                log.info("section %d, final editor: %s", n, problems)
+                rewrite(n, problems)
+                section_problems[n] = check(n)
+            overall = review_script(router, outline["title"], drafts, concepts)
+        unresolved = [f"section {n}: {p}" for n, ps in section_problems.items() for p in ps]
+        unresolved += [f"section {n}: {p}" if n else f"script: {p}" for n, p in overall]
+        sections = [{**d.model_dump(), "heading": planned_list[n - 1]["heading"],
+                     "problems": section_problems[n]} for n, d in enumerate(drafts, 1)]
         if sum(len(s["claims"]) for s in sections) < 4:
             unresolved.append("fewer than 4 sourced claims in the whole script")
+        total = sum(len(s["narration"].split()) for s in sections)
+        if not MIN_TOTAL <= total <= MAX_TOTAL:
+            unresolved.append(f"script is {total} words, need {MIN_TOTAL} to {MAX_TOTAL}")
         _save(folder, "script.json", {"title": outline["title"], "sections": sections})
         (Path(folder) / "script.md").write_text(
-            render_markdown(outline["title"], sections, facts), encoding="utf-8")
+            render_markdown(outline["title"], sections, facts, unresolved), encoding="utf-8")
         if not unresolved:
             _advance(conn, state["video_id"], S.SCRIPTED, S.REVIEWED)
         return {"problems": unresolved}
@@ -128,3 +174,18 @@ def build_graph(router, conn, max_rounds: int = 2):
         previous = name
     graph.add_edge(previous, END)
     return graph.compile()
+
+
+def archive_attempt(folder: Path) -> Path | None:
+    """Move the previous attempt aside so it can be compared with the new one."""
+    files = [p for p in folder.glob("*") if p.is_file()] if folder.exists() else []
+    if not files:
+        return None
+    number = 1
+    while (folder / f"old_{number}").exists():
+        number += 1
+    target = folder / f"old_{number}"
+    target.mkdir()
+    for path in files:
+        path.rename(target / path.name)
+    return target

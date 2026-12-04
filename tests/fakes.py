@@ -13,8 +13,10 @@ class FakeRouter:
 
     def ask(self, system, user, schema, **kwargs):
         self.calls.append(schema.__name__)
-        if schema is sc.Queries:
-            return sc.Queries(queries=["language models"])
+        if schema is sc.Concepts:
+            return sc.Concepts(concepts=[sc.Concept(name="tokens", query="language models")])
+        if schema is sc.ScriptReview:
+            return sc.ScriptReview(missing_concepts=[], issues=[])
         if schema is sc.Picks:
             return sc.Picks(urls=["https://a.org/1", "https://b.org/2", "https://invented.org"])
         if schema is sc.Extraction:
@@ -26,7 +28,7 @@ class FakeRouter:
             section = sc.PlannedSection(heading="H", goal="G", fact_ids=["F1", "F4"])
             return sc.Outline(title="T", sections=[section] * 6)
         if schema is sc.Section:
-            return sc.Section(narration="word " * 180, visual_query="chip",
+            return sc.Section(narration="word. " * 180, visual_query="chip",
                               claims=[sc.Claim(text="c", fact_ids=["F1"])])
         verdict = self.verdicts.pop(0) if self.verdicts else "pass"
         return sc.Review(verdict=verdict, problems=[] if verdict == "pass" else ["unsupported"])

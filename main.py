@@ -9,7 +9,7 @@ import yaml
 from agents.specialists.research_agent.agent import suggest_topics
 from database import db
 from governance.guardrails.safety import redact_secrets, setup_logging
-from orchestration.graph import build_graph
+from orchestration.graph import archive_attempt, build_graph
 from orchestration.router import LLMError, ModelRouter
 from tools.definitions.http import ToolError
 
@@ -22,6 +22,7 @@ def main() -> int:
     group.add_argument("--suggest", action="store_true", help="propose topics")
     group.add_argument("--topic", help="write a script for a new topic")
     group.add_argument("--resume", type=int, help="continue a video by its id")
+    group.add_argument("--regenerate", type=int, help="rewrite a video's script from scratch")
     args = parser.parse_args()
     setup_logging()
     rules = yaml.safe_load((ROOT / "governance/policies/rules.yaml").read_text(encoding="utf-8"))
@@ -37,11 +38,16 @@ def main() -> int:
         if args.topic:
             video_id = db.add_topic(conn, args.topic)
         else:
-            video_id = args.resume
+            video_id = args.resume or args.regenerate
         row = conn.execute("SELECT topic FROM videos WHERE id = ?", (video_id,)).fetchone()
         if row is None:
             raise ValueError(f"unknown video: {video_id}")
         folder = ROOT / "output" / "videos" / str(video_id)
+        if args.regenerate:
+            db.reset_for_rewrite(conn, video_id)
+            old = archive_attempt(folder)
+            if old:
+                print("Previous attempt kept in:", old)
         print(f"Video id: {video_id} (resume with: --resume {video_id})")
         graph = build_graph(router, conn, rules["content"]["max_revision_rounds"])
         result = graph.invoke({"video_id": video_id, "topic": row["topic"],

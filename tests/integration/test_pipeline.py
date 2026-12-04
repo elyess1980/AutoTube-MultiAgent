@@ -54,5 +54,98 @@ def test_resume_does_not_repeat_finished_work(tmp_path):
     again = FakeRouter()
     build_graph(again, conn).invoke(
         {"video_id": video_id, "topic": "x", "folder": str(tmp_path), "problems": []})
-    assert set(again.calls) == {"Review"}
+    assert set(again.calls) == {"Review", "ScriptReview"}
     assert db.get_status(conn, video_id) is S.REVIEWED
+
+
+def test_too_short_script_is_not_accepted(tmp_path):
+    from agents import schemas as sc
+
+    class Short(FakeRouter):
+        def ask(self, system, user, schema, **kwargs):
+            out = super().ask(system, user, schema, **kwargs)
+            if schema is sc.Section:
+                out.narration = "word. " * 135
+            return out
+
+    conn, video_id, out = run(Short(), tmp_path)
+    assert out["problems"] == ["script is 810 words, need 870 to 1370"]
+    assert db.get_status(conn, video_id) is S.SCRIPTED
+
+
+class Editor(FakeRouter):
+    """Final editor that complains a given number of times."""
+
+    def __init__(self, complaints, missing=False):
+        super().__init__()
+        self.complaints, self.missing = complaints, missing
+
+    def ask(self, system, user, schema, **kwargs):
+        from agents import schemas as sc
+
+        out = super().ask(system, user, schema, **kwargs)
+        if schema is sc.ScriptReview and self.complaints:
+            self.complaints -= 1
+            if self.missing:
+                return sc.ScriptReview(missing_concepts=["backpropagation"], issues=[])
+            return sc.ScriptReview(missing_concepts=[],
+                                   issues=[sc.Issue(section=2, problem="repeats section 1")])
+        return out
+
+
+def test_final_editor_triggers_one_rewrite(tmp_path):
+    router = Editor(1)
+    _, _, out = run(router, tmp_path)
+    assert out["problems"] == []
+    assert router.calls.count("Section") == 7
+
+
+def test_missing_concept_blocks_the_script(tmp_path):
+    conn, video_id, out = run(Editor(5, missing=True), tmp_path)
+    assert out["problems"] == ["script: concept not explained: backpropagation"]
+    assert db.get_status(conn, video_id) is S.SCRIPTED
+    assert "UNRESOLVED" in (tmp_path / "script.md").read_text()
+
+
+def test_regenerate_keeps_old_attempt_and_resets(tmp_path):
+    from orchestration.graph import archive_attempt
+
+    conn, video_id, _ = run(FakeRouter(), tmp_path)
+    old = archive_attempt(tmp_path)
+    db.reset_for_rewrite(conn, video_id)
+    assert (old / "script.md").exists() and not (tmp_path / "script.md").exists()
+    assert db.get_status(conn, video_id) is S.IDEA
+
+
+def test_repetition_and_one_fact_one_section():
+    from agents.schemas import Outline, PlannedSection
+    from agents.specialists.review_agent.agent import repeated_sentences
+    from agents.specialists.writer_agent.agent import plan
+
+    line = "A network changes its weights to make smaller errors over time."
+    assert repeated_sentences([line, "Other. " + line])[0][0] == 2
+
+    class Planner:
+        def ask(self, *args, **kwargs):
+            part = PlannedSection(heading="h", goal="g", fact_ids=["F1", "F1", "F2"])
+            return Outline(title="t", sections=[part, part.model_copy()])
+
+    sections = plan(Planner(), "t", [], []).sections
+    assert sections[0].fact_ids == ["F1", "F2"] and sections[1].fact_ids == []
+
+
+def test_final_editor_rounds_are_bounded(tmp_path):
+    router = Editor(50)
+    conn, video_id, out = run(router, tmp_path)
+    assert router.calls.count("ScriptReview") == 3
+    assert router.calls.count("Section") == 8
+    assert out["problems"] == ["section 2: repeats section 1"]
+    assert db.get_status(conn, video_id) is S.SCRIPTED
+
+
+def test_fact_ids_never_reach_the_narration():
+    from agents.specialists.writer_agent.agent import clean_narration
+
+    text = "A neuron is a function (F1). It has a bias [F2, F8] and more (F12)."
+    assert clean_narration(text) == "A neuron is a function. It has a bias and more."
+    assert clean_narration("Press (F5 key) to reload.") == "Press (F5 key) to reload."

@@ -3,6 +3,7 @@
 import html
 import json
 import os
+import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
@@ -23,21 +24,29 @@ def get_trending_topics(limit: int = 10, fetcher=fetch) -> list[dict]:
 
 
 YOUTUBE = "https://www.googleapis.com/youtube/v3/"
+BLOCKED = r"\b(s[e*]+x|sexual|vagina|vulva|penis|porn|nude|giveaway|crypto|casino|election)\b"
+
+
+def is_suitable(title: str) -> bool:
+    """Mostly Latin letters and no blocked word. A coarse filter, not language detection."""
+    letters = [c for c in title if c.isalpha()]
+    latin = sum(c.isascii() for c in letters)
+    return bool(letters) and latin / len(letters) > 0.9 and not re.search(BLOCKED, title, re.IGNORECASE)
 
 
 def get_youtube_trends(limit: int = 15, days: int = 7, fetcher=fetch) -> list[dict]:
-    """Most viewed medium-length science and tech videos published in the last days.
+    """Most viewed medium-length "how it works" videos published in the last days.
 
-    YouTube has no official tech trending chart, so this is an approximation.
+    YouTube has no official trending chart for this, so this is an approximation.
     """
     key = os.environ.get("YOUTUBE_API_KEY", "").strip()
     if not key:
         raise ToolError("YOUTUBE_API_KEY is missing")
     since = (datetime.now(UTC) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     search = {"part": "snippet", "type": "video", "order": "viewCount", "publishedAfter": since,
-              "q": "AI|technology|science explained", "videoCategoryId": "28",
+              "q": "how it works explained|how does it work",
               "videoDuration": "medium", "relevanceLanguage": "en", "regionCode": "US",
-              "maxResults": 25, "key": key}
+              "safeSearch": "strict", "maxResults": 50, "key": key}
     found = json.loads(fetcher(YOUTUBE + "search?" + urlencode(search))[0])
     ids = [item["id"]["videoId"] for item in found.get("items", [])]
     if not ids:
@@ -47,7 +56,8 @@ def get_youtube_trends(limit: int = 15, days: int = 7, fetcher=fetch) -> list[di
     videos = []
     for item in data.get("items", []):
         title = html.unescape(item["snippet"]["title"])
-        if not find_injection(title):
+        language = item["snippet"].get("defaultAudioLanguage", "en")
+        if language.startswith("en") and is_suitable(title) and not find_injection(title):
             videos.append({"title": title,
                            "views": int(item.get("statistics", {}).get("viewCount", 0)),
                            "url": "https://www.youtube.com/watch?v=" + item["id"]})

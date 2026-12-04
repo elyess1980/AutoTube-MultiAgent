@@ -112,3 +112,11 @@ def test_youtube_trends_sorted_by_views(monkeypatch):
     monkeypatch.delenv("YOUTUBE_API_KEY")
     with pytest.raises(http.ToolError):
         registry.TOOLS["get_youtube_trends"](fetcher=fetcher)
+
+
+def test_unsuitable_titles_are_filtered():
+    from tools.definitions.trending_tool import is_suitable
+
+    assert is_suitable("How a Jet Engine Works - Explained")
+    assert not is_suitable("What Happens During S**x? Explained")
+    assert not is_suitable("AC का जमाना गया? नई Cooling Technology!")
