@@ -1,4 +1,4 @@
-"""AutoTube command line (step 4: topic ideas and script)."""
+"""AutoTube command line: topic ideas, script, video."""
 
 import argparse
 import sys
@@ -10,8 +10,10 @@ from agents.specialists.research_agent.agent import suggest_topics
 from database import db
 from governance.guardrails.safety import redact_secrets, setup_logging
 from orchestration.graph import archive_attempt, build_graph
+from orchestration.production import produce
 from orchestration.router import LLMError, ModelRouter
 from tools.definitions.http import ToolError
+from tools.definitions.voice_tool import load_voice
 
 ROOT = Path(__file__).parent
 
@@ -23,6 +25,8 @@ def main() -> int:
     group.add_argument("--topic", help="write a script for a new topic")
     group.add_argument("--resume", type=int, help="continue a video by its id")
     group.add_argument("--regenerate", type=int, help="rewrite a video's script from scratch")
+    group.add_argument("--render", type=int, help="make the video of a reviewed script")
+    parser.add_argument("--preview", action="store_true", help="with --render: first section only")
     args = parser.parse_args()
     setup_logging()
     rules = yaml.safe_load((ROOT / "governance/policies/rules.yaml").read_text(encoding="utf-8"))
@@ -34,6 +38,13 @@ def main() -> int:
                 used = " (already used)" if db.topic_key(topic) in {
                     r["topic_key"] for r in conn.execute("SELECT topic_key FROM videos")} else ""
                 print(f"- {topic}{used}")
+            return 0
+        if args.render:
+            folder = ROOT / "output" / "videos" / str(args.render)
+            voice = load_voice(rules["voice"]["piper_model"])
+            video = produce(conn, args.render, folder, voice, router, args.preview)
+            print(f"Status: {db.get_status(conn, args.render)}")
+            print("Video:", video)
             return 0
         if args.topic:
             video_id = db.add_topic(conn, args.topic)

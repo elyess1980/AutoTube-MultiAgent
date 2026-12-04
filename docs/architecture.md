@@ -67,3 +67,13 @@ no source; research and writing target beginners. Facts and numbers still need s
 
 ## D5 (system): fact ids inside narration
 "(F12)" appeared in the spoken text and tripped the number check. Fix: stripped in code.
+
+## Production (step 5)
+Piper per sentence (exact caption timing), then one LLM call per section plans simple slides
+(flow, list, compare, statement). Code drops labels the narration does not say, draws the slides
+with Pillow, burns captions, encodes one segment per section and joins them. --preview renders
+the first section. Nothing is uploaded.
+D6: stock clips from generic queries were unrelated to the narration (live preview of video 1).
+Fix: own slides. The Pixabay tool is kept but production no longer uses it.
+Not included yet: music, richer animation. NOT verified live: slide plans from the real model.
+D7: a non-breaking hyphen showed as an empty box on a slide (live). Text is normalised.

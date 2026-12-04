@@ -74,3 +74,14 @@ class Issue(Strict):
 class ScriptReview(Strict):
     missing_concepts: list[str]
     issues: list[Issue]
+
+
+class Scene(Strict):
+    start: int
+    kind: Literal["flow", "list", "compare", "statement"]
+    title: str
+    items: list[str]
+
+
+class VisualPlan(Strict):
+    scenes: list[Scene]
