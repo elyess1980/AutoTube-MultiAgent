@@ -25,6 +25,7 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true"
 UPLOAD_URL = ("https://www.googleapis.com/upload/youtube/v3/videos"
               "?uploadType=resumable&part=snippet,status&notifySubscribers=false")
+THUMBNAIL_URL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
 SCOPES = ("https://www.googleapis.com/auth/youtube.upload "
           "https://www.googleapis.com/auth/youtube.readonly")
 
@@ -156,3 +157,12 @@ def upload_private(token: str, video: bytes, metadata: dict, transport=send) -> 
     if status not in (200, 201):
         raise ToolError(f"upload failed: HTTP {status}: {answer[:300]!r}")
     return json.loads(answer)
+
+
+def set_thumbnail(token: str, video_id: str, png: bytes, transport=send) -> None:
+    """YouTube refuses this until the channel is verified by phone."""
+    url = THUMBNAIL_URL + "?" + urlencode({"videoId": video_id, "uploadType": "media"})
+    status, _, answer = transport(
+        "POST", url, {"Authorization": f"Bearer {token}", "Content-Type": "image/png"}, png)
+    if status != 200:
+        raise ToolError(f"HTTP {status}: {answer[:200]!r}")

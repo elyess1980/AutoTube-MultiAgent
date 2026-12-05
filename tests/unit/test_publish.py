@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from PIL import Image
 
 from database import db
 from orchestration.approval import review
@@ -8,6 +9,7 @@ from orchestration.publish import publish
 from orchestration.state import VideoStatus as S
 from tools.definitions import youtube_tool as youtube
 from tools.definitions.http import ToolError
+from tools.definitions.thumbnail_tool import headline
 
 
 class FakeGoogle:
@@ -52,12 +54,14 @@ def test_upload_is_private_disclosed_and_only_once(approved):
                               "containsSyntheticMedia": True}
     assert "https://a.org/x" in sent["snippet"]["description"]
     assert google.calls[3][2] == b"video"
+    assert "videoId=abc" in google.calls[4][1]
+    assert google.calls[4][2] == (approved[2] / "thumbnail.png").read_bytes()
     assert db.get_status(approved[0], approved[1]) is S.UPLOADED
     with pytest.raises(ValueError):
         publish(*approved, "Inside The How", google)
 
 
-@pytest.mark.parametrize("name", ["video.mp4", "metadata.json"])
+@pytest.mark.parametrize("name", ["video.mp4", "metadata.json", "thumbnail.png"])
 def test_changed_file_is_never_sent(approved, name):
     (approved[2] / name).write_bytes(b"changed")
     google = FakeGoogle()
@@ -85,3 +89,22 @@ def test_interrupted_upload_is_not_repeated_blindly(approved):
         publish(*approved, "Inside The How", Broken())
     with pytest.raises(ValueError, match="already attempted"):
         publish(*approved, "Inside The How", FakeGoogle())
+
+
+def test_refused_thumbnail_does_not_hide_the_upload(approved):
+    class Unverified(FakeGoogle):
+        def __call__(self, method, url, headers, body=None):
+            if url.startswith(youtube.THUMBNAIL_URL):
+                return 403, {}, b"forbidden"
+            return super().__call__(method, url, headers, body)
+
+    assert publish(*approved, "Inside The How", Unverified()) == "abc"
+    assert db.get_status(approved[0], approved[1]) is S.UPLOADED
+
+
+def test_thumbnail_headline_and_size(approved):
+    assert headline("How Neural Networks Learn Patterns: From A to B") == (
+        "How Neural Networks Learn Patterns")
+    with Image.open(approved[2] / "thumbnail.png") as picture:
+        assert picture.size == (1280, 720)
+    assert (approved[2] / "thumbnail.png").stat().st_size < 2_000_000

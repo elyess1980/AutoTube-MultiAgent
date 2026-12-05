@@ -91,3 +91,14 @@ youtube.readonly (to check the channel name). Approval now covers video.mp4 and 
 publish() hashes the bytes it sends, refuses a second attempt, forces private, declares synthetic
 media and "not made for kids". Not in any agent registry. token.json is plain text, git-ignored.
 NOT verified live yet. Testing-mode refresh tokens expire after 7 days.
+
+## Visual variety (improvement A1)
+Code only: a colour theme per section, a progress bar, three flow layouts, two list layouts, two
+statement layouts, and the current item highlighted. --preview is allowed for any scripted video
+because it writes only preview.mp4. No motion graphics.
+
+## Thumbnail (improvement A2)
+Drawn from the title only. Approval now covers video, metadata and thumbnail. It is set after the
+upload; a refusal (unverified channel) is logged and does not undo the upload.
+NOT verified live: thumbnails.set.
+D8: no application for .png on the user PC crashed --thumbnail (live). Opening a file never fails now.

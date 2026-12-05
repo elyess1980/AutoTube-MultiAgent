@@ -1,6 +1,7 @@
 import pytest
 
 from database import db
+from orchestration import approval
 from orchestration.approval import review
 from orchestration.state import VideoStatus as S
 
@@ -32,7 +33,8 @@ def test_approve_then_changed_file_cannot_upload(ready):
     assert "APPROVE sha256=" in (folder / "reviews.log").read_text()
     (folder / "video.mp4").write_bytes(b"other")
     with pytest.raises(PermissionError):
-        db.mark_uploaded(conn, video_id, folder / "video.mp4", folder / "metadata.json")
+        db.mark_uploaded(conn, video_id, *[folder / n for n in
+                                          ("video.mp4", "metadata.json", "thumbnail.png")])
 
 
 def test_reject_cancels_an_earlier_approval(ready):
@@ -54,3 +56,13 @@ def test_file_changed_during_review_is_refused(ready):
     with pytest.raises(ValueError):
         review(*ready, ask=decide, show=lambda p: None, interactive=True)
     assert db.get_status(ready[0], ready[1]) is S.RENDERED
+
+
+def test_missing_viewer_does_not_crash(monkeypatch, capsys, tmp_path):
+    def no_app(*args, **kwargs):
+        raise OSError(1155, "no application")
+
+    monkeypatch.setattr(approval.subprocess, "run", no_app)
+    monkeypatch.setattr(approval.os, "startfile", no_app, raising=False)
+    approval.open_file(tmp_path / "video.mp4")
+    assert "Open this file yourself" in capsys.readouterr().out

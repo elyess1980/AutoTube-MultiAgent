@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from tools.definitions.text import plain
+from tools.definitions.thumbnail_tool import make_thumbnail
 
 DISCLOSURE = "This video uses an AI-generated voice, and its script was written with AI help."
 MAX_DESCRIPTION_BYTES = 4900
@@ -14,7 +15,7 @@ def _safe(text: str) -> str:
 
 
 def build_metadata(folder: Path) -> dict:
-    """Write metadata.json from the script and the facts it actually cites."""
+    """Write thumbnail.png, and metadata.json from the script and the facts it actually cites."""
     script = json.loads((folder / "script.json").read_text(encoding="utf-8"))
     facts_file = folder / "facts.json"
     facts = json.loads(facts_file.read_text(encoding="utf-8")) if facts_file.exists() else []
@@ -31,6 +32,7 @@ def build_metadata(folder: Path) -> dict:
             if len("\n".join([*lines, url]).encode()) > MAX_DESCRIPTION_BYTES:
                 break
             lines.append(_safe(url))
+    make_thumbnail(folder / "thumbnail.png", title, len(title))
     metadata = {"title": title, "description": "\n".join(lines)}
     (folder / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     return metadata

@@ -18,15 +18,28 @@ Before you decide, check:
   [ ] You watched the whole video with sound.
   [ ] The facts match the sources listed in script.md.
   [ ] No copied, harmful or misleading content, and the title is honest.
+  [ ] The thumbnail is readable and matches the video.
 Type APPROVE or REJECT in capital letters. Anything else: no decision.
 """
 
 
 def open_file(path: Path) -> None:
-    if os.name == "nt":
-        os.startfile(path)  # default video player
-    else:
-        subprocess.run(["xdg-open", str(path)], check=False)
+    """Never fail here: a missing viewer must not stop a review."""
+    try:
+        if os.name == "nt":
+            os.startfile(path)  # default application
+        else:
+            subprocess.run(["xdg-open", str(path)], check=False)
+        return
+    except OSError:
+        pass
+    if os.name == "nt" and path.suffix == ".png":
+        try:
+            subprocess.Popen(["mspaint", str(path)])  # no picture app set: use Paint
+            return
+        except OSError:
+            pass
+    print(f"Could not open it automatically. Open this file yourself: {path}")
 
 
 def review(conn, video_id: int, folder: Path, ask=input, show=open_file,
@@ -40,10 +53,11 @@ def review(conn, video_id: int, folder: Path, ask=input, show=open_file,
     if not video.exists():
         raise ValueError(f"video file missing: {video}")
     metadata = build_metadata(folder)
-    files = (video, folder / "metadata.json")
+    files = (video, folder / "metadata.json", folder / "thumbnail.png")
     shown = [db.file_sha256(f) for f in files]
     print(f"Video : {video}\nScript: {folder / 'script.md'}")
     print(f"\nTITLE: {metadata['title']}\n\nDESCRIPTION:\n{metadata['description']}")
+    show(folder / "thumbnail.png")
     show(video)
     print(CHECKLIST)
     answer = ask("Decision: ").strip()

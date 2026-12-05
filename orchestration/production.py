@@ -14,14 +14,15 @@ from tools.definitions.video_tool import join_segments, render_segment
 from tools.definitions.voice_tool import make_voice
 
 log = logging.getLogger("production")
-STYLE = "slides-2"
+STYLE = "slides-3"
 RENDERABLE = (S.REVIEWED, S.RENDERED, S.REJECTED)
 
 
 def produce(conn, video_id: int, folder: Path, voice, router, preview: bool = False,
             size: tuple[int, int] = (1920, 1080)) -> Path:
     status = db.get_status(conn, video_id)
-    if status not in RENDERABLE:
+    allowed = (*RENDERABLE, S.APPROVED, S.UPLOADED) if preview else RENDERABLE
+    if status not in allowed:  # a preview changes no status and no approved file
         raise ValueError(f"script is not ready for production (status: {status})")
     script = json.loads((folder / "script.json").read_text(encoding="utf-8"))
     sections = script["sections"][:1] if preview else script["sections"]
@@ -50,7 +51,8 @@ def produce(conn, video_id: int, folder: Path, voice, router, preview: bool = Fa
                     scenes[0] = {"start": 1, "kind": "statement", "title": script["title"],
                                  "items": []}
                 plan_file.write_text(json.dumps(scenes, indent=2), encoding="utf-8")
-            pictures = draw_section(work, name, scenes, len(timings))
+            pictures = draw_section(work, name, scenes, len(timings), number,
+                                    len(script["sections"]))
             write_ass(work / f"{name}.ass", timings)
             log.info("section %d/%d: rendering", number, len(sections))
             render_segment(work, pictures, [b - a for a, b, _ in timings], f"{name}.wav",
