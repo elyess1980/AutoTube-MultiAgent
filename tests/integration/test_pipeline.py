@@ -89,7 +89,8 @@ class Editor(FakeRouter):
             if self.missing:
                 return sc.ScriptReview(missing_concepts=["backpropagation"], issues=[])
             return sc.ScriptReview(missing_concepts=[],
-                                   issues=[sc.Issue(section=2, problem="repeats section 1")])
+                                   issues=[sc.Issue(section=2, problem="repeats section 1",
+                                                   accuracy=False)])
         return out
 
 
@@ -139,7 +140,24 @@ def test_final_editor_rounds_are_bounded(tmp_path):
     conn, video_id, out = run(router, tmp_path)
     assert router.calls.count("ScriptReview") == 3
     assert router.calls.count("Section") == 8
-    assert out["problems"] == ["section 2: repeats section 1"]
+    assert out["problems"] == []  # a style problem is shown to the person, it does not block
+    assert db.get_status(conn, video_id) is S.REVIEWED
+    assert "WARNING: section 2: repeats section 1" in (tmp_path / "script.md").read_text()
+
+
+def test_accuracy_problem_that_cannot_be_deleted_blocks(tmp_path):
+    class Wrong(FakeRouter):
+        def ask(self, system, user, schema, **kwargs):
+            from agents import schemas as sc
+
+            out = super().ask(system, user, schema, **kwargs)
+            if schema is sc.ScriptReview:
+                issue = sc.Issue(section=2, problem="wrong statement", accuracy=True)
+                return sc.ScriptReview(missing_concepts=[], issues=[issue])
+            return out
+
+    conn, video_id, out = run(Wrong(), tmp_path)
+    assert out["problems"] == ["section 2: accuracy: wrong statement"]
     assert db.get_status(conn, video_id) is S.SCRIPTED
 
 

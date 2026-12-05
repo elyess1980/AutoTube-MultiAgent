@@ -120,3 +120,16 @@ def test_unsuitable_titles_are_filtered():
     assert is_suitable("How a Jet Engine Works - Explained")
     assert not is_suitable("What Happens During S**x? Explained")
     assert not is_suitable("AC का जमाना गया? नई Cooling Technology!")
+
+
+def test_wikipedia_is_read_as_clean_article_text():
+    seen = []
+
+    def api(url, **kwargs):
+        seen.append(url)
+        return (b'{"query": {"pages": {"1": {"extract": "3D printing builds objects.\\n\\n'
+                b'== Process =="}}}}'), "application/json"
+
+    text = read_page("https://en.wikipedia.org/wiki/3D_printing", fetcher=api)
+    assert "3D printing builds objects. == Process ==" in text
+    assert "titles=3D_printing" in seen[0] and "explaintext=1" in seen[0]

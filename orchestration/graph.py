@@ -12,6 +12,7 @@ from agents.specialists.research_agent.agent import essential_concepts, research
 from agents.specialists.review_agent.agent import (
     MAX_TOTAL,
     MIN_TOTAL,
+    cut_problems,
     review,
     review_script,
 )
@@ -122,7 +123,7 @@ def build_graph(router, conn, max_rounds: int = 2):
             drafts[n - 1] = write_section(
                 router, outline["title"], planned, _section_facts(facts, planned),
                 drafts[n - 1].narration,
-                [*problems, "keep the narration between 185 and 215 words"], _others(outline, n))
+                [*problems, "keep the narration between 160 and 200 words"], _others(outline, n))
             _save(folder, f"draft_{n}.json", drafts[n - 1].model_dump())
 
         def check(n: int) -> list[str]:
@@ -148,8 +149,28 @@ def build_graph(router, conn, max_rounds: int = 2):
                 rewrite(n, problems)
                 section_problems[n] = check(n)
             overall = review_script(router, outline["title"], drafts, concepts)
-        unresolved = [f"section {n}: {p}" for n, ps in section_problems.items() for p in ps]
-        unresolved += [f"section {n}: {p}" if n else f"script: {p}" for n, p in overall]
+        # What is left is solved by deleting sentences. Fact and accuracy problems that cannot be
+        # deleted block the script; the others are shown to the person at the review.
+        unresolved, warnings, removed = [], [], []
+        for n, draft in enumerate(drafts, 1):
+            blocking = [(p, True) for p in section_problems[n]]
+            blocking += [(p, p.startswith("accuracy: ")) for m, p in overall if m == n]
+            if not blocking:
+                continue
+            text, cut, solved = cut_problems(router, draft.narration, [p for p, _ in blocking])
+            draft.narration = text
+            removed += [f"section {n}: {s}" for s in cut]
+            for sentence in cut:
+                log.info("section %d, removed: %s", n, sentence)
+            for index, (problem, must_fix) in enumerate(blocking):
+                if index not in solved:
+                    (unresolved if must_fix else warnings).append(f"section {n}: {problem}")
+            section_problems[n] = []
+        for n, problem in overall:
+            if not n:
+                must_fix = problem.startswith(("accuracy: ", "concept not explained"))
+                target = unresolved if must_fix else warnings
+                target.append(f"script: {problem}")
         sections = [{**d.model_dump(), "heading": planned_list[n - 1]["heading"],
                      "problems": section_problems[n]} for n, d in enumerate(drafts, 1)]
         if sum(len(s["claims"]) for s in sections) < 4:
@@ -157,9 +178,12 @@ def build_graph(router, conn, max_rounds: int = 2):
         total = sum(len(s["narration"].split()) for s in sections)
         if not MIN_TOTAL <= total <= MAX_TOTAL:
             unresolved.append(f"script is {total} words, need {MIN_TOTAL} to {MAX_TOTAL}")
-        _save(folder, "script.json", {"title": outline["title"], "sections": sections})
+        _save(folder, "script.json", {"title": outline["title"], "sections": sections,
+                                      "warnings": warnings, "removed": removed})
         (Path(folder) / "script.md").write_text(
-            render_markdown(outline["title"], sections, facts, unresolved), encoding="utf-8")
+            render_markdown(outline["title"], sections, facts, unresolved)
+            + "".join(f"\nWARNING: {w}" for w in warnings)
+            + "".join(f"\nREMOVED: {r}" for r in removed), encoding="utf-8")
         if not unresolved:
             _advance(conn, state["video_id"], S.SCRIPTED, S.REVIEWED)
         return {"problems": unresolved}

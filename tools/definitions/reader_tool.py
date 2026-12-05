@@ -1,6 +1,8 @@
 """Read one public page as plain text, wrapped as untrusted data."""
 
+import json
 from html.parser import HTMLParser
+from urllib.parse import unquote, urlencode, urlsplit
 
 from governance.guardrails.safety import wrap_untrusted
 from tools.definitions.http import ToolError, fetch
@@ -37,7 +39,22 @@ def html_to_text(page: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+def _wikipedia_text(url: str, fetcher) -> str:
+    """The article as clean prose: no menus, side boxes or [1] markers."""
+    title = unquote(urlsplit(url).path.removeprefix("/wiki/"))
+    params = {"action": "query", "prop": "extracts", "explaintext": 1, "redirects": 1,
+              "titles": title, "format": "json"}
+    body = fetcher("https://en.wikipedia.org/w/api.php?" + urlencode(params))[0]
+    try:
+        text = next(iter(json.loads(body)["query"]["pages"].values()))["extract"]
+    except (ValueError, KeyError, StopIteration):
+        raise ToolError("Wikipedia returned no article text") from None
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+
 def read_page(url: str, max_chars: int = 6000, fetcher=fetch) -> str:
+    if url.startswith("https://en.wikipedia.org/wiki/"):
+        return wrap_untrusted(_wikipedia_text(url, fetcher), url, max_chars)
     body, kind = fetcher(url)
     if kind not in ("text/html", "text/plain"):
         raise ToolError(f"unsupported content type: {kind}")

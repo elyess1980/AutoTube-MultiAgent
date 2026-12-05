@@ -106,3 +106,18 @@ D8: no application for .png on the user PC crashed --thumbnail (live). Opening a
 ## Upload right after approval
 --review uploads (private) immediately after a freshly typed APPROVE. No decision or REJECT sends
 nothing. All checks in publish() still apply. If the upload fails, use --upload ID.
+
+## Guided command (--new)
+One command: suggestions with an AI rating (French, because the Windows console shows Arabic
+badly), the person picks a number, then script, video, review and private upload. Stops if the
+script does not reach "reviewed". NOT verified live.
+D9: live, the main Wikipedia article "3D printing" gave 0 verified facts and research stopped.
+Hypothesis (not measured): menus and side boxes filled the 6000 characters and [1] markers broke
+exact quotes. Fix: Wikipedia is read through its plain-text API, spare pages are read when facts
+are short, and --new offers to resume an unfinished video.
+D10: live, video 2 never passed: a few unsupported or repeated sentences blocked the whole script
+after all rewrite rounds. Cause: the writer was asked for more words than the facts supported,
+and the concept prompt pushed "error correction" on any mechanism. Fix: shorter target, neutral
+concept prompt, and a final delete-only pass. Fact or accuracy problems that deleting cannot solve
+still block; style problems become warnings at the human review. Limit: nobody re-checks the text
+after deletion except the person.

@@ -2,13 +2,14 @@
 
 import re
 
-from agents.schemas import Review, ScriptReview, Section
+from agents.schemas import Fixes, Review, ScriptReview, Section
 from agents.specialists.writer_agent.agent import format_facts
 from governance.guardrails.safety import check_claims
 from prompts.library import prompts
 
 MIN_WORDS, MAX_WORDS = 130, 240  # per section, a loose guard
 MIN_TOTAL, MAX_TOTAL = 870, 1370  # whole script: about 5 to 8 minutes at 172 words/min
+MAX_CUT_SHARE = 0.35  # never delete more than this share of a section
 
 
 def numbers(text: str) -> set[str]:
@@ -71,7 +72,33 @@ def review_script(router, title: str, sections: list[Section],
     body = "\n\n".join(f"[Section {n}] {s.narration}" for n, s in enumerate(sections, 1))
     user = f"<topic>{title}</topic>\nConcepts: {names}\n<draft>\n{body}\n</draft>"
     result = router.ask(prompts.FINAL_REVIEW, user, ScriptReview, max_tokens=2500, effort="medium")
-    found += [(i.section if 1 <= i.section <= len(sections) else 0, i.problem)
-              for i in result.issues]
+    found += [(i.section if 1 <= i.section <= len(sections) else 0,
+               ("accuracy: " if i.accuracy else "") + i.problem) for i in result.issues]
     found += [(0, f"concept not explained: {c}") for c in result.missing_concepts]
     return found
+
+
+def _key(sentence: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", sentence.lower()))
+
+
+def cut_problems(router, narration: str, problems: list[str]) -> tuple[str, list[str], set[int]]:
+    """Delete flagged sentences. Deleting can never add a claim.
+
+    Returns (new narration, removed sentences, indexes of the problems solved).
+    """
+    numbered = "\n".join(f"{n}. {p}" for n, p in enumerate(problems, 1))
+    user = f"<draft>\n{narration}\n</draft>\n<draft>\nProblems:\n{numbered}\n</draft>"
+    answer = router.ask(prompts.CUT, user, Fixes, max_tokens=2000)
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", narration.strip()) if s]
+    present = {_key(s) for s in sentences}
+    drop, solved = set(), set()
+    for fix in answer.fixes:
+        keys = {_key(s) for s in fix.sentences} & present
+        if keys and 1 <= fix.problem <= len(problems):
+            drop |= keys
+            solved.add(fix.problem - 1)
+    removed = [s for s in sentences if _key(s) in drop]
+    if sum(len(s.split()) for s in removed) > MAX_CUT_SHARE * len(narration.split()):
+        return narration, [], set()
+    return " ".join(s for s in sentences if _key(s) not in drop), removed, solved

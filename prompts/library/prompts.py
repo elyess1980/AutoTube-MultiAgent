@@ -37,7 +37,7 @@ OUTLINE = (
     " one section." + DATA_RULE
 )
 WRITE = (
-    "You write the narration of ONE section in plain spoken English, 185 to 215 words.\n"
+    "You write the narration of ONE section in plain spoken English, 160 to 200 words. A shorter text is better than an unsupported statement.\n"
     "1. Factual statements (numbers, results, history, what a specific system does) need one of"
     " the given facts. Without a fact you may only add (a) a plain, textbook definition of a"
     " term and (b) an analogy that starts with 'Imagine' or 'Think of'. These are not claims."
@@ -65,8 +65,8 @@ REVIEW = (
 
 CONCEPTS = (
     "You are a researcher. List the 4 or 5 concepts without which an explanation of the topic"
-    " would be wrong or empty (for a mechanism: every step of how it works, including how errors"
-    " are found and corrected, if relevant). The viewer is a curious 15-year-old: only basic"
+    " would be wrong or empty (for a mechanism: every step of how it works, in order; list only steps"
+    " that this particular topic really has). The viewer is a curious 15-year-old: only basic"
     " concepts, no theorems, special variants or research topics. For each give a search query"
     " of 2 to 4 words." + DATA_RULE
 )
@@ -76,6 +76,7 @@ FINAL_REVIEW = (
     " repeated in several sections; (3) a section drifting away from the title; (4) an imagined"
     " experiment or result presented as if it happened; (5) a technical term never explained;"
     " (6) a technically wrong or misleading statement. Give the section number of each issue."
+    " For each issue set 'accuracy' to true for (4) and (6), otherwise false."
     " Return empty lists if there is none." + DATA_RULE
 )
 VISUALS = (
@@ -86,4 +87,16 @@ VISUALS = (
     " 'statement' for one key idea (no items). Prefer 'flow' and 'compare'. 'title': at most 6"
     " words. 'items': 2 to 4 labels of 1 to 3 words, using words from the narration. Add no fact,"
     " name or number that the narration does not say." + DATA_RULE
+)
+RATE = (
+    "You advise the owner of a beginner-level 'How It Works' channel whose visuals are only simple"
+    " boxes, arrows and lists. For each numbered topic give: 'number'; 'french', the topic in"
+    " French; 'difficulty' of explaining it correctly to a 15-year-old from encyclopedia pages;"
+    " 'visuals' from 1 to 5, how well boxes and arrows can show it; 'reason', one short sentence in"
+    " French. Be critical; do not praise every topic." + DATA_RULE
+)
+CUT = (
+    "You fix a narration by deleting only. For each numbered problem, return its number and the"
+    " smallest set of whole sentences whose removal solves it, copied EXACTLY from the draft. For a"
+    " problem that deleting cannot solve, return an empty list." + DATA_RULE
 )

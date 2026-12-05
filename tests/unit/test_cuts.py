@@ -1,0 +1,30 @@
+from agents import schemas as sc
+from agents.specialists.review_agent.agent import cut_problems
+
+TEXT = " ".join(f"This is sentence number {word} of the section." for word in
+                ("one", "two", "three", "four", "five", "six"))
+
+
+def router(*sentences):
+    class Router:
+        def ask(self, *args, **kwargs):
+            return sc.Fixes(fixes=[sc.Fix(problem=1, sentences=list(sentences)),
+                                   sc.Fix(problem=2, sentences=[])])
+
+    return Router()
+
+
+def test_flagged_sentence_is_deleted_and_only_that_problem_is_solved():
+    text, removed, solved = cut_problems(
+        router("this is sentence number two of the section"), TEXT, ["a", "b"])
+    assert "number two" not in text and "number three" in text
+    assert len(removed) == 1 and solved == {0}
+
+
+def test_an_invented_sentence_solves_nothing():
+    assert cut_problems(router("Something else entirely."), TEXT, ["a"]) == (TEXT, [], set())
+
+
+def test_a_large_deletion_is_refused():
+    sentences = TEXT.split(". ")[:4]
+    assert cut_problems(router(*sentences), TEXT, ["a"]) == (TEXT, [], set())

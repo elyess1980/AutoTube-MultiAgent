@@ -69,6 +69,7 @@ class Concepts(Strict):
 class Issue(Strict):
     section: int
     problem: str
+    accuracy: bool
 
 
 class ScriptReview(Strict):
@@ -85,3 +86,24 @@ class Scene(Strict):
 
 class VisualPlan(Strict):
     scenes: list[Scene]
+
+
+class RatedTopic(Strict):
+    number: int
+    french: str
+    difficulty: Literal["facile", "moyen", "difficile"]
+    visuals: int
+    reason: str
+
+
+class RatedTopics(Strict):
+    topics: list[RatedTopic]
+
+
+class Fix(Strict):
+    problem: int
+    sentences: list[str]
+
+
+class Fixes(Strict):
+    fixes: list[Fix]

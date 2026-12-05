@@ -3,6 +3,7 @@
 Code only: no model and no agent can reach this. There is no timeout and no automatic approval.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -59,6 +60,9 @@ def review(conn, video_id: int, folder: Path, ask=input, show=open_file,
     shown = [db.file_sha256(f) for f in files]
     print(f"Video : {video}\nScript: {folder / 'script.md'}")
     print(f"\nTITLE: {metadata['title']}\n\nDESCRIPTION:\n{metadata['description']}")
+    for warning in json.loads((folder / "script.json").read_text(encoding="utf-8")).get(
+            "warnings", []):
+        print(f"WARNING from the AI reviewer: {warning}")
     show(folder / "thumbnail.png")
     show(video)
     print(CHECKLIST)
