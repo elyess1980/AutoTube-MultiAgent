@@ -1,4 +1,4 @@
-# Architecture
+# Engineering log (chronological: older notes may be superseded)
 research -> writer -> review -> production (code) -> HUMAN APPROVAL -> upload (code)
 
 ## Verified live (step 0, user machine)
@@ -129,4 +129,4 @@ Not covered: final editor, delete-only pass, slide plans, topic rating, whole pi
 The fixtures are small and written by the developer, so scores are indicative only.
 D11 (test defect): first live run scored 25/28, faults 8/8, "false alarms" 3/4. All three were
 claims in the fixtures citing the wrong fact ids; the reviewer was right. Fixtures corrected.
-The faulty cases shared those claims, so all review cases must be run again.
+The faulty cases shared those claims, so all review cases were run again: 12/12.
