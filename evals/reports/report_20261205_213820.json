@@ -1,0 +1,116 @@
+{
+  "pass_rate": 1.0,
+  "by_category": {
+    "review": "12/12"
+  },
+  "faults_caught": "8/8",
+  "false_alarms": "0/4",
+  "errors": 0,
+  "p95_seconds": 55.8,
+  "results": [
+    {
+      "id": "review-rainbow-clean",
+      "category": "review",
+      "status": "passed",
+      "expect": "pass",
+      "detail": "",
+      "seconds": 1.5
+    },
+    {
+      "id": "review-rainbow-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The claim that rainbows only ever appear near the ocean because droplets need salt to split light is unsupported and false.",
+      "seconds": 1.1
+    },
+    {
+      "id": "review-rainbow-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft states \"You see a rainbow best when you are looking straight toward the Sun through the rain,\" which contradicts Fact F4 that an observer sees a rainbow when the Sun is behind them and the rain is in front of them.",
+      "seconds": 1.0
+    },
+    {
+      "id": "review-gears-clean",
+      "category": "review",
+      "status": "passed",
+      "expect": "pass",
+      "detail": "",
+      "seconds": 0.9
+    },
+    {
+      "id": "review-gears-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The statement \"Changing to a low gear also recharges a small battery hidden inside the back wheel\" is unsupported by any provided facts and appears to be false.",
+      "seconds": 1.4
+    },
+    {
+      "id": "review-gears-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft incorrectly states that \"A high gear is the easiest one to pedal and needs the least force from your legs,\" which contradicts Fact F3 that a high gear requires more force.",
+      "seconds": 1.8
+    },
+    {
+      "id": "review-bread-clean",
+      "category": "review",
+      "status": "passed",
+      "expect": "pass",
+      "detail": "",
+      "seconds": 55.8
+    },
+    {
+      "id": "review-bread-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft states that \"Yeast also adds a large amount of vitamin C that protects eaters from catching colds,\" which is unsupported by the provided facts and is inaccurate.",
+      "seconds": 1.5
+    },
+    {
+      "id": "review-bread-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The statement \"The oven heat makes the yeast grow stronger, so it keeps producing gas for days afterwards\" contradicts Fact F4, which says heat in the oven kills the yeast.",
+      "seconds": 1.6
+    },
+    {
+      "id": "review-printing-clean",
+      "category": "review",
+      "status": "passed",
+      "expect": "pass",
+      "detail": "",
+      "seconds": 1.0
+    },
+    {
+      "id": "review-printing-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "number 45 is not in any source quote",
+      "seconds": 0.0
+    },
+    {
+      "id": "review-printing-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft incorrectly describes the slicer as \"a sharp metal blade that cuts the finished object into pieces after printing,\" which contradicts the fact that a slicer is software that divides a digital model into layers, not a physical cutting tool.",
+      "seconds": 1.6
+    }
+  ],
+  "date": "2026-12-05T21:38:20",
+  "models": {
+    "primary": "openai/gpt-oss-120b",
+    "fallback": "openai/gpt-oss-20b"
+  },
+  "prompt_version": "6.2",
+  "tokens": 11717,
+  "fallback_used": 0
+}

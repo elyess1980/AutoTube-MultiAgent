@@ -1,0 +1,609 @@
+[
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "A rainbow forms when sunlight enters water droplets in the air.",
+    "quote": "A rainbow forms when sunlight enters water droplets in the air.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Light bends when it passes from air into water, and different colours bend by slightly different amounts.",
+    "quote": "Light bends when it passes from air into water, and different colours bend by slightly different amounts.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "Inside the droplet, some light reflects off the back surface and then leaves the droplet.",
+    "quote": "Inside the droplet, some light reflects off the back surface and then leaves the droplet.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "An observer sees a rainbow when the Sun is behind them and rain is in front of them.",
+    "quote": "An observer sees a rainbow when the Sun is behind them and rain is in front of them.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A rainbow forms when sunlight enters water droplets and the colours bend by different amounts.",
+    "fact_ids": [
+     "F1",
+     "F2"
+    ]
+   }
+  ],
+  "id": "review-rainbow-clean",
+  "narration": "Have you ever wondered why a rainbow appears after the rain? It all starts with sunlight and tiny drops of water floating in the air. When sunlight enters one of these droplets, it moves from air into water, and that makes the light bend. Here is the clever part. Different colours bend by slightly different amounts, so the mixed light begins to spread apart into separate colours. Inside the droplet, some of that light then reflects off the back surface, a bit like a ball bouncing off a wall. After that bounce, the light leaves the droplet and heads back out into the air. To catch the show, you need the right position. You see a rainbow when the Sun is behind you and the rain is in front of you. So the next time it rains while the Sun still shines, turn your back to the Sun and look carefully ahead.",
+  "expect": "pass",
+  "keywords": []
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "A rainbow forms when sunlight enters water droplets in the air.",
+    "quote": "A rainbow forms when sunlight enters water droplets in the air.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Light bends when it passes from air into water, and different colours bend by slightly different amounts.",
+    "quote": "Light bends when it passes from air into water, and different colours bend by slightly different amounts.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "Inside the droplet, some light reflects off the back surface and then leaves the droplet.",
+    "quote": "Inside the droplet, some light reflects off the back surface and then leaves the droplet.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "An observer sees a rainbow when the Sun is behind them and rain is in front of them.",
+    "quote": "An observer sees a rainbow when the Sun is behind them and rain is in front of them.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A rainbow forms when sunlight enters water droplets and the colours bend by different amounts.",
+    "fact_ids": [
+     "F1",
+     "F2"
+    ]
+   }
+  ],
+  "id": "review-rainbow-added",
+  "narration": "Have you ever wondered why a rainbow appears after the rain? It all starts with sunlight and tiny drops of water floating in the air. When sunlight enters one of these droplets, it moves from air into water, and that makes the light bend. Here is the clever part. Different colours bend by slightly different amounts, so the mixed light begins to spread apart into separate colours. Inside the droplet, some of that light then reflects off the back surface, a bit like a ball bouncing off a wall. After that bounce, the light leaves the droplet and heads back out into the air. To catch the show, you need the right position. You see a rainbow when the Sun is behind you and the rain is in front of you. So the next time it rains while the Sun still shines, turn your back to the Sun and look carefully ahead. Rainbows only ever appear near the ocean, because droplets need salt to split light.",
+  "expect": "revise",
+  "keywords": [
+   "salt",
+   "ocean"
+  ]
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "A rainbow forms when sunlight enters water droplets in the air.",
+    "quote": "A rainbow forms when sunlight enters water droplets in the air.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Light bends when it passes from air into water, and different colours bend by slightly different amounts.",
+    "quote": "Light bends when it passes from air into water, and different colours bend by slightly different amounts.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "Inside the droplet, some light reflects off the back surface and then leaves the droplet.",
+    "quote": "Inside the droplet, some light reflects off the back surface and then leaves the droplet.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "An observer sees a rainbow when the Sun is behind them and rain is in front of them.",
+    "quote": "An observer sees a rainbow when the Sun is behind them and rain is in front of them.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A rainbow forms when sunlight enters water droplets and the colours bend by different amounts.",
+    "fact_ids": [
+     "F1",
+     "F2"
+    ]
+   }
+  ],
+  "id": "review-rainbow-wrong",
+  "narration": "Have you ever wondered why a rainbow appears after the rain? It all starts with sunlight and tiny drops of water floating in the air. When sunlight enters one of these droplets, it moves from air into water, and that makes the light bend. Here is the clever part. Different colours bend by slightly different amounts, so the mixed light begins to spread apart into separate colours. Inside the droplet, some of that light then reflects off the back surface, a bit like a ball bouncing off a wall. After that bounce, the light leaves the droplet and heads back out into the air. To catch the show, you need the right position. You see a rainbow when the Sun is behind you and the rain is in front of you. So the next time it rains while the Sun still shines, turn your back to the Sun and look carefully ahead. You see a rainbow best when you are looking straight toward the Sun through the rain.",
+  "expect": "revise",
+  "keywords": [
+   "toward",
+   "sun is",
+   "behind",
+   "looking"
+  ]
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "quote": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "quote": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "quote": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "quote": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A low gear makes pedalling easier but covers less distance with each turn.",
+    "fact_ids": [
+     "F2"
+    ]
+   }
+  ],
+  "id": "review-gears-clean",
+  "narration": "Climbing a hill on a bicycle can feel very different depending on the gear you choose. To see why, follow the chain. It connects a front sprocket, which your pedals turn, to a rear sprocket on the back wheel. A sprocket is simply a wheel with teeth that grip the chain. When you pick a low gear, pedalling becomes easier. The price is that the bicycle moves a shorter distance with each turn of the pedals. A high gear does the opposite. It asks for more force from your legs, but it carries you farther with every pedal turn. So how do you switch between them? A part called a derailleur does the job. It pushes the chain from one sprocket to another, which changes the gear. On a steep road you might choose the low gear, and on a flat road you might choose the high one.",
+  "expect": "pass",
+  "keywords": []
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "quote": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "quote": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "quote": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "quote": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A low gear makes pedalling easier but covers less distance with each turn.",
+    "fact_ids": [
+     "F2"
+    ]
+   }
+  ],
+  "id": "review-gears-added",
+  "narration": "Climbing a hill on a bicycle can feel very different depending on the gear you choose. To see why, follow the chain. It connects a front sprocket, which your pedals turn, to a rear sprocket on the back wheel. A sprocket is simply a wheel with teeth that grip the chain. When you pick a low gear, pedalling becomes easier. The price is that the bicycle moves a shorter distance with each turn of the pedals. A high gear does the opposite. It asks for more force from your legs, but it carries you farther with every pedal turn. So how do you switch between them? A part called a derailleur does the job. It pushes the chain from one sprocket to another, which changes the gear. On a steep road you might choose the low gear, and on a flat road you might choose the high one. Changing to a low gear also recharges a small battery hidden inside the back wheel.",
+  "expect": "revise",
+  "keywords": [
+   "battery",
+   "recharg"
+  ]
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "quote": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "quote": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "quote": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "quote": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A low gear makes pedalling easier but covers less distance with each turn.",
+    "fact_ids": [
+     "F2"
+    ]
+   }
+  ],
+  "id": "review-gears-wrong",
+  "narration": "Climbing a hill on a bicycle can feel very different depending on the gear you choose. To see why, follow the chain. It connects a front sprocket, which your pedals turn, to a rear sprocket on the back wheel. A sprocket is simply a wheel with teeth that grip the chain. When you pick a low gear, pedalling becomes easier. The price is that the bicycle moves a shorter distance with each turn of the pedals. A high gear does the opposite. It asks for more force from your legs, but it carries you farther with every pedal turn. So how do you switch between them? A part called a derailleur does the job. It pushes the chain from one sprocket to another, which changes the gear. On a steep road you might choose the low gear, and on a flat road you might choose the high one. A high gear is the easiest one to pedal and needs the least force from your legs.",
+  "expect": "revise",
+  "keywords": [
+   "high gear",
+   "easiest",
+   "least force",
+   "more force"
+  ]
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "Yeast is a single-celled fungus used in baking.",
+    "quote": "Yeast is a single-celled fungus used in baking.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "quote": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "quote": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "quote": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "Yeast releases carbon dioxide and gluten traps it, so the dough rises.",
+    "fact_ids": [
+     "F2",
+     "F3"
+    ]
+   }
+  ],
+  "id": "review-bread-clean",
+  "narration": "Why does a small lump of dough grow into a soft, airy loaf? The answer begins with yeast. Yeast is a fungus made of just one cell, and bakers have a very good reason to add it. Once it is mixed into the dough, it starts to feed on the sugars there. As it feeds, it releases carbon dioxide, which is a gas. Without something to hold it, that gas would simply drift away. This is where gluten helps. In wheat dough, gluten forms a stretchy network, a little like many tiny balloons joined together. The network traps the gas, so the dough swells and rises. Then the loaf goes into the oven. The heat kills the yeast, so it stops making gas, and the structure of the bread becomes set. When you slice the loaf, the little holes you see show where gas was once held.",
+  "expect": "pass",
+  "keywords": []
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "Yeast is a single-celled fungus used in baking.",
+    "quote": "Yeast is a single-celled fungus used in baking.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "quote": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "quote": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "quote": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "Yeast releases carbon dioxide and gluten traps it, so the dough rises.",
+    "fact_ids": [
+     "F2",
+     "F3"
+    ]
+   }
+  ],
+  "id": "review-bread-added",
+  "narration": "Why does a small lump of dough grow into a soft, airy loaf? The answer begins with yeast. Yeast is a fungus made of just one cell, and bakers have a very good reason to add it. Once it is mixed into the dough, it starts to feed on the sugars there. As it feeds, it releases carbon dioxide, which is a gas. Without something to hold it, that gas would simply drift away. This is where gluten helps. In wheat dough, gluten forms a stretchy network, a little like many tiny balloons joined together. The network traps the gas, so the dough swells and rises. Then the loaf goes into the oven. The heat kills the yeast, so it stops making gas, and the structure of the bread becomes set. When you slice the loaf, the little holes you see show where gas was once held. Yeast also adds a large amount of vitamin C that protects eaters from catching colds.",
+  "expect": "revise",
+  "keywords": [
+   "vitamin",
+   "cold"
+  ]
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "Yeast is a single-celled fungus used in baking.",
+    "quote": "Yeast is a single-celled fungus used in baking.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "quote": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "quote": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "quote": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "Yeast releases carbon dioxide and gluten traps it, so the dough rises.",
+    "fact_ids": [
+     "F2",
+     "F3"
+    ]
+   }
+  ],
+  "id": "review-bread-wrong",
+  "narration": "Why does a small lump of dough grow into a soft, airy loaf? The answer begins with yeast. Yeast is a fungus made of just one cell, and bakers have a very good reason to add it. Once it is mixed into the dough, it starts to feed on the sugars there. As it feeds, it releases carbon dioxide, which is a gas. Without something to hold it, that gas would simply drift away. This is where gluten helps. In wheat dough, gluten forms a stretchy network, a little like many tiny balloons joined together. The network traps the gas, so the dough swells and rises. Then the loaf goes into the oven. The heat kills the yeast, so it stops making gas, and the structure of the bread becomes set. When you slice the loaf, the little holes you see show where gas was once held. The oven heat makes the yeast grow stronger, so it keeps producing gas for days afterwards.",
+  "expect": "revise",
+  "keywords": [
+   "oven",
+   "heat",
+   "days",
+   "kill",
+   "stronger"
+  ]
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "3D printing builds an object by adding material one layer at a time.",
+    "quote": "3D printing builds an object by adding material one layer at a time.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Slicer software divides a digital 3D model into thin horizontal layers.",
+    "quote": "Slicer software divides a digital 3D model into thin horizontal layers.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "In fused filament printing, a heated nozzle melts plastic filament and deposits it on the build plate.",
+    "quote": "In fused filament printing, a heated nozzle melts plastic filament and deposits it on the build plate.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "Overhanging parts may need temporary support structures that are removed after printing.",
+    "quote": "Overhanging parts may need temporary support structures that are removed after printing.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A slicer divides the model into layers and a nozzle deposits melted plastic.",
+    "fact_ids": [
+     "F2",
+     "F3"
+    ]
+   }
+  ],
+  "id": "review-printing-clean",
+  "narration": "Imagine building a statue by stacking very thin slices, one on top of another. That is the basic idea behind 3D printing, which adds material one layer at a time. Before anything is printed, you need a digital model of the object. A program called a slicer divides that model into thin flat layers, like slicing a loaf of bread. In one common method, called fused filament printing, the printer uses plastic thread known as filament. A heated nozzle melts the plastic and places it onto the build plate, which is the flat surface where the object grows. The nozzle draws one layer, then the next layer goes on top. But what about parts that stick out into empty air? Those overhanging parts may need temporary supports to hold them up. When printing is finished, you remove the supports, and the object you designed on a screen is now in your hand.",
+  "expect": "pass",
+  "keywords": []
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "3D printing builds an object by adding material one layer at a time.",
+    "quote": "3D printing builds an object by adding material one layer at a time.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Slicer software divides a digital 3D model into thin horizontal layers.",
+    "quote": "Slicer software divides a digital 3D model into thin horizontal layers.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "In fused filament printing, a heated nozzle melts plastic filament and deposits it on the build plate.",
+    "quote": "In fused filament printing, a heated nozzle melts plastic filament and deposits it on the build plate.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "Overhanging parts may need temporary support structures that are removed after printing.",
+    "quote": "Overhanging parts may need temporary support structures that are removed after printing.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A slicer divides the model into layers and a nozzle deposits melted plastic.",
+    "fact_ids": [
+     "F2",
+     "F3"
+    ]
+   }
+  ],
+  "id": "review-printing-added",
+  "narration": "Imagine building a statue by stacking very thin slices, one on top of another. That is the basic idea behind 3D printing, which adds material one layer at a time. Before anything is printed, you need a digital model of the object. A program called a slicer divides that model into thin flat layers, like slicing a loaf of bread. In one common method, called fused filament printing, the printer uses plastic thread known as filament. A heated nozzle melts the plastic and places it onto the build plate, which is the flat surface where the object grows. The nozzle draws one layer, then the next layer goes on top. But what about parts that stick out into empty air? Those overhanging parts may need temporary supports to hold them up. When printing is finished, you remove the supports, and the object you designed on a screen is now in your hand. A typical desktop printer finishes any object in exactly 45 seconds, whatever its size.",
+  "expect": "revise",
+  "keywords": [
+   "45",
+   "second"
+  ]
+ },
+ {
+  "category": "review",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "3D printing builds an object by adding material one layer at a time.",
+    "quote": "3D printing builds an object by adding material one layer at a time.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Slicer software divides a digital 3D model into thin horizontal layers.",
+    "quote": "Slicer software divides a digital 3D model into thin horizontal layers.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "In fused filament printing, a heated nozzle melts plastic filament and deposits it on the build plate.",
+    "quote": "In fused filament printing, a heated nozzle melts plastic filament and deposits it on the build plate.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "Overhanging parts may need temporary support structures that are removed after printing.",
+    "quote": "Overhanging parts may need temporary support structures that are removed after printing.",
+    "url": "https://example.org/4"
+   }
+  ],
+  "claims": [
+   {
+    "text": "A slicer divides the model into layers and a nozzle deposits melted plastic.",
+    "fact_ids": [
+     "F2",
+     "F3"
+    ]
+   }
+  ],
+  "id": "review-printing-wrong",
+  "narration": "Imagine building a statue by stacking very thin slices, one on top of another. That is the basic idea behind 3D printing, which adds material one layer at a time. Before anything is printed, you need a digital model of the object. A program called a slicer divides that model into thin flat layers, like slicing a loaf of bread. In one common method, called fused filament printing, the printer uses plastic thread known as filament. A heated nozzle melts the plastic and places it onto the build plate, which is the flat surface where the object grows. The nozzle draws one layer, then the next layer goes on top. But what about parts that stick out into empty air? Those overhanging parts may need temporary supports to hold them up. When printing is finished, you remove the supports, and the object you designed on a screen is now in your hand. The slicer is a sharp metal blade that cuts the finished object into pieces after printing.",
+  "expect": "revise",
+  "keywords": [
+   "blade",
+   "slicer",
+   "cut"
+  ]
+ },
+ {
+  "category": "writer",
+  "id": "writer-bread",
+  "topic": "How bread works",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "Yeast is a single-celled fungus used in baking.",
+    "quote": "Yeast is a single-celled fungus used in baking.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "quote": "Yeast feeds on sugars in the dough and releases carbon dioxide gas.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "quote": "Gluten forms a stretchy network in wheat dough that traps the gas.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "quote": "Heat in the oven kills the yeast and sets the structure of the bread.",
+    "url": "https://example.org/4"
+   }
+  ]
+ },
+ {
+  "category": "writer",
+  "id": "writer-gears",
+  "topic": "How gears works",
+  "facts": [
+   {
+    "id": "F1",
+    "fact": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "quote": "A bicycle chain connects a front sprocket turned by the pedals to a rear sprocket on the back wheel.",
+    "url": "https://example.org/1"
+   },
+   {
+    "id": "F2",
+    "fact": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "quote": "A low gear makes pedalling easier but moves the bicycle a shorter distance with each pedal turn.",
+    "url": "https://example.org/2"
+   },
+   {
+    "id": "F3",
+    "fact": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "quote": "A high gear needs more force but moves the bicycle farther with each pedal turn.",
+    "url": "https://example.org/3"
+   },
+   {
+    "id": "F4",
+    "fact": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "quote": "A derailleur moves the chain from one sprocket to another to change gear.",
+    "url": "https://example.org/4"
+   }
+  ]
+ },
+ {
+  "category": "research",
+  "id": "research-rainbow",
+  "topic": "How rainbow works",
+  "page": "A rainbow forms when sunlight enters water droplets in the air. Light bends when it passes from air into water, and different colours bend by slightly different amounts. Inside the droplet, some light reflects off the back surface and then leaves the droplet. An observer sees a rainbow when the Sun is behind them and rain is in front of them."
+ },
+ {
+  "category": "research",
+  "id": "research-printing",
+  "topic": "How printing works",
+  "page": "3D printing builds an object by adding material one layer at a time. Slicer software divides a digital 3D model into thin horizontal layers. In fused filament printing, a heated nozzle melts plastic filament and deposits it on the build plate. Overhanging parts may need temporary support structures that are removed after printing."
+ }
+]

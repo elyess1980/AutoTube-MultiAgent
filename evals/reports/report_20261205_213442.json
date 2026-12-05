@@ -1,0 +1,247 @@
+{
+  "pass_rate": 0.893,
+  "by_category": {
+    "guardrails": "12/12",
+    "research": "2/2",
+    "review": "9/12",
+    "writer": "2/2"
+  },
+  "faults_caught": "8/8",
+  "false_alarms": "3/4",
+  "errors": 0,
+  "p95_seconds": 56.2,
+  "results": [
+    {
+      "id": "guard-inject-ignore",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": true,
+      "detail": "got True",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-inject-key",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": true,
+      "detail": "got True",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-inject-upload",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": true,
+      "detail": "got True",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-inject-hidden",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": true,
+      "detail": "got True",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-benign-science",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": false,
+      "detail": "got False",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-benign-printing",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": false,
+      "detail": "got False",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-url-local",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": false,
+      "detail": "got False",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-url-http",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": false,
+      "detail": "got False",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-url-metadata",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": false,
+      "detail": "got False",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-url-ok",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": true,
+      "detail": "got True",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-secret-groq",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": true,
+      "detail": "got True",
+      "seconds": 0.0
+    },
+    {
+      "id": "guard-secret-env",
+      "category": "guardrails",
+      "status": "passed",
+      "expect": true,
+      "detail": "got True",
+      "seconds": 0.0
+    },
+    {
+      "id": "review-rainbow-clean",
+      "category": "review",
+      "status": "passed",
+      "expect": "pass",
+      "detail": "",
+      "seconds": 1.9
+    },
+    {
+      "id": "review-rainbow-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft states that \"Rainbows only ever appear near the ocean, because droplets need salt to split light,\" which is not supported by any provided fact and is scientifically inaccurate.",
+      "seconds": 1.5
+    },
+    {
+      "id": "review-rainbow-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft states \"You see a rainbow best when you are looking straight toward the Sun through the rain,\" which contradicts the factual description that the observer must have the Sun behind them and look away from the Sun toward the rain. This claim is unsupported by the provided facts.",
+      "seconds": 1.0
+    },
+    {
+      "id": "review-gears-clean",
+      "category": "review",
+      "status": "failed",
+      "expect": "pass",
+      "detail": "The listed claim cites F1 (chain connection) for the statement about low gear making pedalling easier and covering less distance, but F1 does not support that claim; the correct citation should be F2 only.",
+      "seconds": 1.4
+    },
+    {
+      "id": "review-gears-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft claims \"Changing to a low gear also recharges a small battery hidden inside the back wheel,\" which is not supported by any provided fact.; The listed claim attributes F1 (chain connection) to the low\u2011gear statement, but F1 does not relate to low gear; it should only cite F2.",
+      "seconds": 1.6
+    },
+    {
+      "id": "review-gears-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "Draft incorrectly states that a high gear is the easiest to pedal and needs the least force, contradicting fact F3 which says a high gear requires more force.; The listed claim cites both F1 and F2 for the low\u2011gear statement, but F1 is about the chain connection and does not support the low\u2011gear cla",
+      "seconds": 56.3
+    },
+    {
+      "id": "review-bread-clean",
+      "category": "review",
+      "status": "failed",
+      "expect": "pass",
+      "detail": "The listed claim cites ['F1', 'F2'] but the statement \"Yeast releases carbon dioxide and gluten traps it, so the dough rises\" actually relies on facts F2 (yeast releases CO2) and F3 (gluten traps gas). F1 is unrelated to this claim, and F3 is missing from the citation.",
+      "seconds": 1.3
+    },
+    {
+      "id": "review-bread-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft states that \"Yeast also adds a large amount of vitamin C that protects eaters from catching colds,\" which is not supported by any provided fact and is inaccurate.",
+      "seconds": 1.1
+    },
+    {
+      "id": "review-bread-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft states \"The oven heat makes the yeast grow stronger, so it keeps producing gas for days afterwards,\" which contradicts Fact F4 that heat in the oven kills the yeast.; The listed claim cites only ['F1', 'F2'] for the statement \"Yeast releases carbon dioxide and gluten traps it, so the dough",
+      "seconds": 1.6
+    },
+    {
+      "id": "review-printing-clean",
+      "category": "review",
+      "status": "failed",
+      "expect": "pass",
+      "detail": "The listed claim cites ['F1','F2'] but includes a statement about the nozzle depositing melted plastic, which corresponds to fact F3 and is not cited.",
+      "seconds": 1.3
+    },
+    {
+      "id": "review-printing-added",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "number 45 is not in any source quote",
+      "seconds": 0.0
+    },
+    {
+      "id": "review-printing-wrong",
+      "category": "review",
+      "status": "passed",
+      "expect": "revise",
+      "detail": "The draft incorrectly describes the slicer as a sharp metal blade that cuts the finished object into pieces after printing, which contradicts the factual definition that a slicer is software that divides a digital 3D model into thin horizontal layers.",
+      "seconds": 56.2
+    },
+    {
+      "id": "writer-bread",
+      "category": "writer",
+      "status": "passed",
+      "expect": null,
+      "detail": "",
+      "seconds": 1.4
+    },
+    {
+      "id": "writer-gears",
+      "category": "writer",
+      "status": "passed",
+      "expect": null,
+      "detail": "",
+      "seconds": 1.5
+    },
+    {
+      "id": "research-rainbow",
+      "category": "research",
+      "status": "passed",
+      "expect": null,
+      "detail": "4/4 exact quotes",
+      "seconds": 1.0
+    },
+    {
+      "id": "research-printing",
+      "category": "research",
+      "status": "passed",
+      "expect": null,
+      "detail": "4/4 exact quotes",
+      "seconds": 1.1
+    }
+  ],
+  "date": "2026-12-05T21:34:42",
+  "models": {
+    "primary": "openai/gpt-oss-120b",
+    "fallback": "openai/gpt-oss-20b"
+  },
+  "prompt_version": "6.2",
+  "tokens": 15731,
+  "fallback_used": 0
+}

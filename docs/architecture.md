@@ -121,3 +121,12 @@ and the concept prompt pushed "error correction" on any mechanism. Fix: shorter 
 concept prompt, and a final delete-only pass. Fact or accuracy problems that deleting cannot solve
 still block; style problems become warnings at the human review. Limit: nobody re-checks the text
 after deletion except the person.
+
+## Evals (step 7)
+28 golden cases: 12 guardrail (offline), 12 review (8 seeded faults, 4 clean), 2 writer, 2 research.
+Deterministic checks, no judge model; a fault counts as caught only if the report names it.
+Not covered: final editor, delete-only pass, slide plans, topic rating, whole pipeline, human taste.
+The fixtures are small and written by the developer, so scores are indicative only.
+D11 (test defect): first live run scored 25/28, faults 8/8, "false alarms" 3/4. All three were
+claims in the fixtures citing the wrong fact ids; the reviewer was right. Fixtures corrected.
+The faulty cases shared those claims, so all review cases must be run again.
