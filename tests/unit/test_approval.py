@@ -24,7 +24,8 @@ def run(ready, *answers, interactive=True, show=lambda p: None):
 
 @pytest.mark.parametrize("answer", ["", "yes", "approve", "y"])
 def test_only_the_exact_word_decides(ready, answer):
-    assert run(ready, answer) is S.RENDERED
+    assert run(ready, answer) is None
+    assert db.get_status(ready[0], ready[1]) is S.RENDERED
 
 
 def test_approve_then_changed_file_cannot_upload(ready):

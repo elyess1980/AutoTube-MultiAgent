@@ -10,10 +10,10 @@ import yaml
 from agents.specialists.research_agent.agent import suggest_topics
 from database import db
 from governance.guardrails.safety import redact_secrets, setup_logging
-from orchestration.approval import open_file, review
+from orchestration.approval import open_file
 from orchestration.graph import archive_attempt, build_graph
 from orchestration.production import produce
-from orchestration.publish import publish
+from orchestration.publish import publish, review_and_publish
 from orchestration.router import LLMError, ModelRouter
 from tools.definitions import youtube_tool
 from tools.definitions.http import ToolError
@@ -69,7 +69,9 @@ def main() -> int:
             return 0
         if args.review:
             folder = ROOT / "output" / "videos" / str(args.review)
-            print(f"Status: {review(conn, args.review, folder)}")
+            youtube_id = review_and_publish(conn, args.review, folder, channel)
+            if youtube_id:
+                print(f"Uploaded as PRIVATE: https://studio.youtube.com/video/{youtube_id}/edit")
             return 0
         if args.render:
             folder = ROOT / "output" / "videos" / str(args.render)

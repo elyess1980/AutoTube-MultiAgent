@@ -20,6 +20,7 @@ Before you decide, check:
   [ ] No copied, harmful or misleading content, and the title is honest.
   [ ] The thumbnail is readable and matches the video.
 Type APPROVE or REJECT in capital letters. Anything else: no decision.
+APPROVE uploads the video to YouTube right away, as PRIVATE.
 """
 
 
@@ -43,7 +44,8 @@ def open_file(path: Path) -> None:
 
 
 def review(conn, video_id: int, folder: Path, ask=input, show=open_file,
-           interactive=None) -> S:
+           interactive=None) -> S | None:
+    """Return the new status, or None when the person decided nothing."""
     status = db.get_status(conn, video_id)
     if status not in (S.RENDERED, S.APPROVED):
         raise ValueError(f"nothing to review (status: {status})")
@@ -63,7 +65,7 @@ def review(conn, video_id: int, folder: Path, ask=input, show=open_file,
     answer = ask("Decision: ").strip()
     if answer not in ("APPROVE", "REJECT"):
         print("No decision. Nothing changed.")
-        return db.get_status(conn, video_id)
+        return None
     if [db.file_sha256(f) for f in files] != shown:
         raise ValueError("the video changed during the review: review it again")
     reason = ask("Reason: ").strip() if answer == "REJECT" else ""

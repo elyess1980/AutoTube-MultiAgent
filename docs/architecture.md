@@ -102,3 +102,7 @@ Drawn from the title only. Approval now covers video, metadata and thumbnail. It
 upload; a refusal (unverified channel) is logged and does not undo the upload.
 NOT verified live: thumbnails.set.
 D8: no application for .png on the user PC crashed --thumbnail (live). Opening a file never fails now.
+
+## Upload right after approval
+--review uploads (private) immediately after a freshly typed APPROVE. No decision or REJECT sends
+nothing. All checks in publish() still apply. If the upload fails, use --upload ID.

@@ -5,7 +5,7 @@ from PIL import Image
 
 from database import db
 from orchestration.approval import review
-from orchestration.publish import publish
+from orchestration.publish import publish, review_and_publish
 from orchestration.state import VideoStatus as S
 from tools.definitions import youtube_tool as youtube
 from tools.definitions.http import ToolError
@@ -108,3 +108,16 @@ def test_thumbnail_headline_and_size(approved):
     with Image.open(approved[2] / "thumbnail.png") as picture:
         assert picture.size == (1280, 720)
     assert (approved[2] / "thumbnail.png").stat().st_size < 2_000_000
+
+
+@pytest.mark.parametrize("answer,uploads", [("APPROVE", 1), ("REJECT", 0), ("", 0)])
+def test_upload_follows_only_a_fresh_approval(approved, answer, uploads):
+    sent = []
+
+    def person(conn, video_id, folder):  # video starts as already approved
+        replies = iter([answer, "reason"])
+        return review(conn, video_id, folder, ask=lambda _: next(replies), show=lambda p: None,
+                      interactive=True)
+
+    review_and_publish(*approved, "Inside The How", person, lambda *a: sent.append(a) or "id")
+    assert len(sent) == uploads

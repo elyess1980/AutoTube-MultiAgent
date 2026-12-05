@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 from database import db
+from orchestration.approval import review
 from orchestration.state import VideoStatus as S
 from tools.definitions import youtube_tool as youtube
 from tools.definitions.http import ToolError
@@ -46,3 +47,14 @@ def publish(conn, video_id: int, folder: Path, channel: str, transport=youtube.s
     except ToolError as exc:
         log.warning("thumbnail not set, add %s in YouTube Studio: %s", files[2], exc)
     return youtube_id
+
+
+def review_and_publish(conn, video_id: int, folder: Path, channel: str, reviewer=review,
+                       publisher=publish) -> str | None:
+    """Upload only if the person has just typed APPROVE. Returns the YouTube id."""
+    status = reviewer(conn, video_id, folder)
+    print(f"Status: {db.get_status(conn, video_id)}")
+    if status is not S.APPROVED:
+        return None
+    print("Uploading as PRIVATE... do not close this window.")
+    return publisher(conn, video_id, folder, channel)
