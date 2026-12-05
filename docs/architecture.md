@@ -77,3 +77,10 @@ D6: stock clips from generic queries were unrelated to the narration (live previ
 Fix: own slides. The Pixabay tool is kept but production no longer uses it.
 Not included yet: music, richer animation. NOT verified live: slide plans from the real model.
 D7: a non-breaking hyphen showed as an empty box on a slide (live). Text is normalised.
+
+## Approval gate (step 6a)
+main.py --review ID opens the video; a person at a terminal types APPROVE or REJECT. The approval
+stores the file's SHA-256; a changed file cannot be uploaded. No timeout, no automatic approval,
+no minimum watching time is enforced. Decisions go to reviews.log. Limit: this does not protect
+against someone who can edit the code or database. Upload (6b) is not built yet; it must also bind
+the title and description to the approval.

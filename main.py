@@ -9,6 +9,7 @@ import yaml
 from agents.specialists.research_agent.agent import suggest_topics
 from database import db
 from governance.guardrails.safety import redact_secrets, setup_logging
+from orchestration.approval import review
 from orchestration.graph import archive_attempt, build_graph
 from orchestration.production import produce
 from orchestration.router import LLMError, ModelRouter
@@ -26,6 +27,7 @@ def main() -> int:
     group.add_argument("--resume", type=int, help="continue a video by its id")
     group.add_argument("--regenerate", type=int, help="rewrite a video's script from scratch")
     group.add_argument("--render", type=int, help="make the video of a reviewed script")
+    group.add_argument("--review", type=int, help="watch a video, then approve or reject it")
     parser.add_argument("--preview", action="store_true", help="with --render: first section only")
     args = parser.parse_args()
     setup_logging()
@@ -38,6 +40,10 @@ def main() -> int:
                 used = " (already used)" if db.topic_key(topic) in {
                     r["topic_key"] for r in conn.execute("SELECT topic_key FROM videos")} else ""
                 print(f"- {topic}{used}")
+            return 0
+        if args.review:
+            folder = ROOT / "output" / "videos" / str(args.review)
+            print(f"Status: {review(conn, args.review, folder)}")
             return 0
         if args.render:
             folder = ROOT / "output" / "videos" / str(args.render)
