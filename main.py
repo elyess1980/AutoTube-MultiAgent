@@ -12,7 +12,9 @@ from governance.guardrails.safety import redact_secrets, setup_logging
 from orchestration.approval import review
 from orchestration.graph import archive_attempt, build_graph
 from orchestration.production import produce
+from orchestration.publish import publish
 from orchestration.router import LLMError, ModelRouter
+from tools.definitions import youtube_tool
 from tools.definitions.http import ToolError
 from tools.definitions.voice_tool import load_voice
 
@@ -28,6 +30,8 @@ def main() -> int:
     group.add_argument("--regenerate", type=int, help="rewrite a video's script from scratch")
     group.add_argument("--render", type=int, help="make the video of a reviewed script")
     group.add_argument("--review", type=int, help="watch a video, then approve or reject it")
+    group.add_argument("--login", action="store_true", help="sign in to the YouTube channel")
+    group.add_argument("--upload", type=int, help="upload an approved video as private")
     parser.add_argument("--preview", action="store_true", help="with --render: first section only")
     args = parser.parse_args()
     setup_logging()
@@ -40,6 +44,17 @@ def main() -> int:
                 used = " (already used)" if db.topic_key(topic) in {
                     r["topic_key"] for r in conn.execute("SELECT topic_key FROM videos")} else ""
                 print(f"- {topic}{used}")
+            return 0
+        channel = rules["youtube"]["channel_title"]
+        if args.login:
+            youtube_tool.login()
+            youtube_tool.require_channel(youtube_tool.access_token(), channel)
+            print("Signed in to channel:", channel)
+            return 0
+        if args.upload:
+            folder = ROOT / "output" / "videos" / str(args.upload)
+            youtube_id = publish(conn, args.upload, folder, channel)
+            print(f"Uploaded as PRIVATE: https://studio.youtube.com/video/{youtube_id}/edit")
             return 0
         if args.review:
             folder = ROOT / "output" / "videos" / str(args.review)
@@ -74,7 +89,7 @@ def main() -> int:
             print("UNRESOLVED:", problem)
         print("Script:", folder / "script.md")
         return 1 if result["problems"] else 0
-    except (LLMError, ToolError, ValueError) as exc:
+    except (LLMError, ToolError, ValueError, PermissionError) as exc:
         print("STOPPED:", redact_secrets(str(exc)))
         return 2
     finally:

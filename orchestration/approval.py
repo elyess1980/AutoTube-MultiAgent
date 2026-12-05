@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from database import db
+from orchestration.metadata import build_metadata
 from orchestration.state import VideoStatus as S
 
 CHECKLIST = """
@@ -38,24 +39,27 @@ def review(conn, video_id: int, folder: Path, ask=input, show=open_file,
     video = folder / "video.mp4"
     if not video.exists():
         raise ValueError(f"video file missing: {video}")
-    shown = db.file_sha256(video)
+    metadata = build_metadata(folder)
+    files = (video, folder / "metadata.json")
+    shown = [db.file_sha256(f) for f in files]
     print(f"Video : {video}\nScript: {folder / 'script.md'}")
+    print(f"\nTITLE: {metadata['title']}\n\nDESCRIPTION:\n{metadata['description']}")
     show(video)
     print(CHECKLIST)
     answer = ask("Decision: ").strip()
     if answer not in ("APPROVE", "REJECT"):
         print("No decision. Nothing changed.")
         return db.get_status(conn, video_id)
-    if db.file_sha256(video) != shown:
+    if [db.file_sha256(f) for f in files] != shown:
         raise ValueError("the video changed during the review: review it again")
     reason = ask("Reason: ").strip() if answer == "REJECT" else ""
     if status is S.APPROVED:  # a new decision replaces the old approval
         db.set_status(conn, video_id, S.RENDERED)
     if answer == "APPROVE":
-        db.approve(conn, video_id, video)
+        db.approve(conn, video_id, *files)
     else:
         db.set_status(conn, video_id, S.REJECTED)
     stamp = datetime.now().isoformat(timespec="seconds")
     with open(folder / "reviews.log", "a", encoding="utf-8") as log:
-        log.write(f"{stamp} {answer} sha256={shown} {' '.join(reason.split())}\n")
+        log.write(f"{stamp} {answer} sha256={'+'.join(shown)} {' '.join(reason.split())}\n")
     return db.get_status(conn, video_id)

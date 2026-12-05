@@ -59,6 +59,10 @@ def file_sha256(path: Path | str) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def _combine(digests: list[str]) -> str:
+    return digests[0] if len(digests) == 1 else hashlib.sha256("".join(digests).encode()).hexdigest()
+
+
 def set_status(conn: sqlite3.Connection, video_id: int, new: VideoStatus) -> None:
     """Move to a new status. Approval and upload have their own functions."""
     if new in (VideoStatus.APPROVED, VideoStatus.UPLOADED):
@@ -66,16 +70,21 @@ def set_status(conn: sqlite3.Connection, video_id: int, new: VideoStatus) -> Non
     _move(conn, video_id, new, None)
 
 
-def approve(conn: sqlite3.Connection, video_id: int, video_file: Path | str) -> None:
-    """Record the human approval of exactly this file."""
-    _move(conn, video_id, VideoStatus.APPROVED, file_sha256(video_file))
+def approve(conn: sqlite3.Connection, video_id: int, *files: Path | str) -> None:
+    """Record the human approval of exactly these files (video, then metadata)."""
+    _move(conn, video_id, VideoStatus.APPROVED, _combine([file_sha256(f) for f in files]))
 
 
-def mark_uploaded(conn: sqlite3.Connection, video_id: int, video_file: Path | str) -> None:
+def require_approved(conn: sqlite3.Connection, video_id: int, *digests: str) -> str:
     row = conn.execute("SELECT approved_sha256 FROM videos WHERE id = ?", (video_id,)).fetchone()
-    if row is None or row["approved_sha256"] != file_sha256(video_file):
-        raise PermissionError("this file was not approved")
-    _move(conn, video_id, VideoStatus.UPLOADED, row["approved_sha256"])
+    if row is None or row["approved_sha256"] != _combine(list(digests)):
+        raise PermissionError("these files were not approved: review the video again")
+    return row["approved_sha256"]
+
+
+def mark_uploaded(conn: sqlite3.Connection, video_id: int, *files: Path | str) -> None:
+    sha = require_approved(conn, video_id, *[file_sha256(f) for f in files])
+    _move(conn, video_id, VideoStatus.UPLOADED, sha)
 
 
 def _move(conn: sqlite3.Connection, video_id: int, new: VideoStatus, sha: str | None) -> None:

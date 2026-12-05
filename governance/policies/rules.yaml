@@ -18,3 +18,6 @@ models:
   fallback: openai/gpt-oss-20b
 voice:
   piper_model: en_US-ljspeech-medium
+
+youtube:
+  channel_title: Inside The How

@@ -84,3 +84,10 @@ stores the file's SHA-256; a changed file cannot be uploaded. No timeout, no aut
 no minimum watching time is enforced. Decisions go to reviews.log. Limit: this does not protect
 against someone who can edit the code or database. Upload (6b) is not built yet; it must also bind
 the title and description to the approval.
+
+## Upload (step 6b)
+OAuth desktop flow with loopback and PKCE (stdlib only), scopes youtube.upload and
+youtube.readonly (to check the channel name). Approval now covers video.mp4 and metadata.json.
+publish() hashes the bytes it sends, refuses a second attempt, forces private, declares synthetic
+media and "not made for kids". Not in any agent registry. token.json is plain text, git-ignored.
+NOT verified live yet. Testing-mode refresh tokens expire after 7 days.

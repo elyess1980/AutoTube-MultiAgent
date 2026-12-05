@@ -12,6 +12,7 @@ def ready(tmp_path):
     for status in (S.RESEARCHED, S.SCRIPTED, S.REVIEWED, S.RENDERED):
         db.set_status(conn, video_id, status)
     (tmp_path / "video.mp4").write_bytes(b"video")
+    (tmp_path / "script.json").write_text('{"title": "T <x>", "sections": []}')
     return conn, video_id, tmp_path
 
 
@@ -31,7 +32,7 @@ def test_approve_then_changed_file_cannot_upload(ready):
     assert "APPROVE sha256=" in (folder / "reviews.log").read_text()
     (folder / "video.mp4").write_bytes(b"other")
     with pytest.raises(PermissionError):
-        db.mark_uploaded(conn, video_id, folder / "video.mp4")
+        db.mark_uploaded(conn, video_id, folder / "video.mp4", folder / "metadata.json")
 
 
 def test_reject_cancels_an_earlier_approval(ready):
