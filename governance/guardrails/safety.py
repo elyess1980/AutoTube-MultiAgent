@@ -41,13 +41,13 @@ def find_injection(text: str) -> list[str]:
     return [p for p in INJECTION_PATTERNS if re.search(p, flat, re.IGNORECASE)]
 
 
-def wrap_untrusted(text: str, source_url: str, max_chars: int = 6000) -> str:
+def wrap_untrusted(text: str, source_url: str, max_chars: int = 6000, start: int = 0) -> str:
     """Prepare web text for a model: drop suspicious sentences, neutralise tags."""
     parts = re.split(r"(?<=[.!?])\s+|\n+", normalize(text))
     kept = " ".join(p for p in parts if p and not find_injection(p))
     if find_injection(kept):  # instruction split across sentences: drop the page
         kept = ""
-    kept = kept.replace("<", "&lt;").replace(">", "&gt;")[:max_chars]
+    kept = kept.replace("<", "&lt;").replace(">", "&gt;")[start:start + max_chars]
     url = source_url.replace('"', "%22").replace("<", "%3C").replace(">", "%3E")
     return f'<web_data source="{url}">\n{kept}\n</web_data>'
 

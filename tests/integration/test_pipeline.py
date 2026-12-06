@@ -14,7 +14,7 @@ def offline_tools(monkeypatch):
     monkeypatch.setitem(registry.TOOLS, "web_search",
                         lambda q, n: {"results": results, "errors": []})
     monkeypatch.setitem(registry.TOOLS, "read_page",
-                        lambda url, n: QUOTE_A if "a.org" in url else QUOTE_B)
+                        lambda url, n, start=0: QUOTE_A if "a.org" in url else QUOTE_B)
 
 
 def run(router, tmp_path):

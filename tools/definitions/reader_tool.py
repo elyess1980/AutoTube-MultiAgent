@@ -52,13 +52,14 @@ def _wikipedia_text(url: str, fetcher) -> str:
     return "\n".join(line.strip() for line in text.splitlines() if line.strip())
 
 
-def read_page(url: str, max_chars: int = 6000, fetcher=fetch) -> str:
+def read_page(url: str, max_chars: int = 6000, fetcher=fetch, start: int = 0) -> str:
+    """Up to max_chars of clean text, beginning at character `start` of the cleaned page."""
     if url.startswith("https://en.wikipedia.org/wiki/"):
-        return wrap_untrusted(_wikipedia_text(url, fetcher), url, max_chars)
+        return wrap_untrusted(_wikipedia_text(url, fetcher), url, max_chars, start)
     body, kind = fetcher(url)
     if kind not in ("text/html", "text/plain"):
         raise ToolError(f"unsupported content type: {kind}")
     text = body.decode("utf-8", errors="replace")
     if kind == "text/html":
         text = html_to_text(text)
-    return wrap_untrusted(text, url, max_chars)
+    return wrap_untrusted(text, url, max_chars, start)
