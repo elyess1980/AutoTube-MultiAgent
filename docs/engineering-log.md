@@ -148,3 +148,14 @@ Success rate across topics is not measured, so scheduling the run is postponed.
 D14: thumbnail headlines were cut at 7 words, so one ended on "LAYER BY". Fix: up to 9 words,
 the text still shrinks to fit, and a headline never ends on a connector such as "by" or "of".
 Thumbnails already uploaded keep the old look.
+
+## Research depth and opening hook (not yet verified live)
+D15: a live topic (ocean tides) failed with only 6 verified facts. Cause found in the code: each
+page was read for its first 6000 characters only, so later sections (spring and neap tides) were
+never seen, the writer filled the gap, and the reviewer rightly rejected it. Fix: a second 6000
+characters of each page is read when facts are below 12, and research stops before writing when
+fewer than 8 verified facts exist (saves tokens). Not yet measured on real pages; success rate unknown.
+D16: the opening of the first section had no special rule. Prompt 6.3 gives the first section hook
+rules (first sentence at most 15 words, a concrete situation or question, no greeting or stock
+opener, no clickbait). Code checks the first sentence and retries once; it never blocks the script.
+Whether it keeps more viewers is NOT known: it needs real audience retention data.

@@ -116,7 +116,7 @@ def build_graph(router, conn, max_rounds: int = 2):
                 log.info("writing section %d", n)
                 section = write_section(router, outline["title"], planned,
                                         _section_facts(facts, planned),
-                                        others=_others(outline, n))
+                                        others=_others(outline, n), opening=n == 1)
                 _save(folder, f"draft_{n}.json", section.model_dump())
         _advance(conn, state["video_id"], S.RESEARCHED, S.SCRIPTED)
         return {}
@@ -137,7 +137,8 @@ def build_graph(router, conn, max_rounds: int = 2):
             drafts[n - 1] = write_section(
                 router, outline["title"], planned, _section_facts(facts, planned),
                 drafts[n - 1].narration,
-                [*problems, "keep the narration between 160 and 200 words"], _others(outline, n))
+                [*problems, "keep the narration between 160 and 200 words"], _others(outline, n),
+                opening=n == 1)
             _save(folder, f"draft_{n}.json", drafts[n - 1].model_dump())
 
         def check(n: int) -> list[str]:
