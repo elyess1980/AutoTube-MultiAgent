@@ -120,6 +120,9 @@ def test_unsuitable_titles_are_filtered():
     assert is_suitable("How a Jet Engine Works - Explained")
     assert not is_suitable("What Happens During S**x? Explained")
     assert not is_suitable("AC का जमाना गया? नई Cooling Technology!")
+    assert not is_suitable("Can You Really Be Your Own Bank? How Life Insurance Policy Loans Work")
+    assert not is_suitable("GTA 6 - HUGE NEW DISCOVERY!")
+    assert is_suitable("How Does GPS Navigation Work?")
 
 
 def test_wikipedia_is_read_as_clean_article_text():

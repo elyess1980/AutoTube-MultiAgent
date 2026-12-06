@@ -159,3 +159,11 @@ D16: the opening of the first section had no special rule. Prompt 6.3 gives the 
 rules (first sentence at most 15 words, a concrete situation or question, no greeting or stock
 opener, no clickbait). Code checks the first sentence and retries once; it never blocks the script.
 Whether it keeps more viewers is NOT known: it needs real audience retention data.
+
+## Topic suggestions now come from the popular list (prompt 6.4)
+Before, the prompt asked for "original, evergreen topics from different fields", so the model ignored
+the popular list (the three uploaded videos were not in it). Now it must pick up to 5 titles from the
+list, keep the subject, rewrite the title, and skip non-explainers and excluded areas; the code filter
+also blocks insurance, loans, investing, game and exam titles. The list is videos PUBLISHED in the last
+7 days ordered by views among "how it works" searches: it is not search volume, and a big channel can
+explain a high count. Whether such topics succeed better for this channel is NOT known.

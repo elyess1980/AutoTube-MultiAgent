@@ -24,7 +24,7 @@ def get_trending_topics(limit: int = 10, fetcher=fetch) -> list[dict]:
 
 
 YOUTUBE = "https://www.googleapis.com/youtube/v3/"
-BLOCKED = r"\b(s[e*]+x|sexual|vagina|vulva|penis|porn|nude|giveaway|crypto|casino|election)\b"
+BLOCKED = r"\b(s[e*]+x|sexual|vagina|vulva|penis|porn|nude|giveaway|crypto|casino|election|insurance|loans?|mortgage|invest(ing|ment)?|gta|trailer|exam)\b"
 
 
 def is_suitable(title: str) -> bool:
