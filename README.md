@@ -1,5 +1,7 @@
 # AutoTube-MultiAgent
 
+[![CI](https://github.com/elyess1980/AutoTube-MultiAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/elyess1980/AutoTube-MultiAgent/actions/workflows/ci.yml)
+
 A local, zero-budget pipeline that turns a topic into a narrated "How It Works" YouTube video,
 and **never uploads without a human approval of the exact files**.
 
@@ -64,21 +66,35 @@ For upload, create an OAuth "Desktop app" client in Google Cloud, save it as
 
 ## Use
     uv run --env-file .env python main.py --new                 # topic to upload, guided
-    uv run python main.py --review ID                           # decide later
-    uv run pytest -q
+    uv run --env-file .env python main.py --auto                # pick best topic, make video, STOP
+    uv run --env-file .env python main.py --review ID           # watch, then APPROVE or REJECT
+    uv run ruff check . ; uv run pytest -q
     uv run --env-file .env python -m evals.suites.run_evals
 
+`--auto` is meant for a scheduled run. It never reviews, approves or uploads: it stops with a
+rendered video waiting for `--review`, and does nothing while another video is unfinished.
+
+## Continuous integration
+GitHub Actions (`.github/workflows/ci.yml`) runs ruff, the test suite and the offline guardrail
+evals on every push. It needs no secrets and spends no model tokens. Live evals are run by hand.
+
 ## Verified on the real machine
-Research tools, YouTube suggestions, two videos taken from topic to private upload, resume of an
-unfinished video, the approval gate, AI disclosure shown in YouTube Studio, the evals above.
+Research tools, YouTube suggestions, three videos taken from topic to private upload (neural
+networks, 3D printing, air conditioner), resume of an unfinished video, the approval gate, AI
+disclosure shown in YouTube Studio, the evals above, CI passing on GitHub.
 
 ## Not verified, and known limits
 - Factual accuracy rests on model review plus the human; a matching quote does not prove a claim.
 - After the delete-only fix, only the person re-reads the text.
-- Custom thumbnail upload has not succeeded yet (channel not verified: HTTP 403).
+- Custom thumbnail upload through the API has not succeeded (HTTP 403, cause unknown); thumbnails
+  are set by hand in YouTube Studio.
+- Script success is not guaranteed: of the topics tried live, one (a drone) failed twice because
+  the sources did not support its central concept. The success rate is not measured.
+- `--auto` was run once live and stopped on that failing script; its success path is covered by
+  tests only, not yet by a live run.
 - Not exercised live: `REJECT`, upload failure recovery, fallback model.
 - Visuals are simple diagrams; the voice is synthetic. No audience results yet.
-- No scheduler; no API server, Docker or RAG (out of scope).
+- No scheduler is set up yet; no API server, Docker or RAG (out of scope).
 - OAuth app in testing mode: sign in again about every 7 days.
 - Suggestions come from a narrow search and lean towards technology.
 

@@ -130,3 +130,21 @@ The fixtures are small and written by the developer, so scores are indicative on
 D11 (test defect): first live run scored 25/28, faults 8/8, "false alarms" 3/4. All three were
 claims in the fixtures citing the wrong fact ids; the reviewer was right. Fixtures corrected.
 The faulty cases shared those claims, so all review cases were run again: 12/12.
+
+## Automatic run (--auto) and what the first live run showed
+`--auto` picks the best-rated unused topic, writes, renders and stops before review. It does
+nothing while another video is unfinished or waiting, and marks a script that fails as FAILED so
+the next run is not blocked by it. Never approves or uploads.
+D12: live, the first run wrote an accurate script but the delete-only pass removed 4 repeated or
+unsupported sentences, leaving 823 words against a 870 floor, and the whole script was refused.
+Fix: a total slightly short only because sentences were deleted (at least 85% of the floor) is a
+warning shown at the review; too long, or much shorter, still blocks. A per-section floor still
+blocks in the same situation (not changed).
+D13: the same topic (a drone) failed again on retry: the sources read contained nothing on flight
+control, the reviewer rightly rejected every sentence about it, and the concept was left unexplained.
+Not fixed: the gate behaved as designed, the topic was dropped. A weak-source topic cannot be
+detected before writing. A second topic (air conditioner) passed and was uploaded as private.
+Success rate across topics is not measured, so scheduling the run is postponed.
+D14: thumbnail headlines were cut at 7 words, so one ended on "LAYER BY". Fix: up to 9 words,
+the text still shrinks to fit, and a headline never ends on a connector such as "by" or "of".
+Thumbnails already uploaded keep the old look.
