@@ -167,3 +167,13 @@ list, keep the subject, rewrite the title, and skip non-explainers and excluded 
 also blocks insurance, loans, investing, game and exam titles. The list is videos PUBLISHED in the last
 7 days ordered by views among "how it works" searches: it is not search volume, and a big channel can
 explain a high count. Whether such topics succeed better for this channel is NOT known.
+
+## First live run of the deeper research (GPS) and a rate-limit stop
+Research now returned 13 verified facts from 5 pages (the tides run had 6), so the depth fix helped on
+this topic (one topic only, not a measured rate). The run then stopped for a different reason (D17):
+after about 40k tokens in the run (and more earlier that day) the provider answered rate limit with a
+retry time of about 10 minutes; the old code treated anything over 90 s as the daily quota and switched
+to the small fallback model, which answered HTTP 400 "failed to validate JSON", and the run stopped.
+Fix: waits up to 15 min are waited out (at most 25 min in a run), and that 400 is retried instead of
+fatal. Progress is saved, so --new then "o" resumes. Not yet confirmed live. The real quota of the free
+tier is not known to me; several attempts in one day can exhaust it.

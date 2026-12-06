@@ -82,3 +82,23 @@ def test_invented_number_and_unknown_fact_are_caught():
                       claims=[{"text": "c", "fact_ids": ["F9"]}])
     problems = " ".join(code_checks(section, facts))
     assert "96" in problems and "source not from research" in problems
+
+
+def test_a_ten_minute_limit_is_waited_out_not_switched():
+    router, seen, slept = make([(429, {"retry-after": "562"}, ""), ok(GOOD)])
+    router.ask("s", "u", Queries)
+    assert seen == ["big", "big"] and slept == [562.0]
+    assert router.fallbacks_used == 0
+
+
+def test_total_waiting_in_one_run_is_capped():
+    router, seen, slept = make([(429, {"retry-after": "800"}, "")] * 2 + [ok(GOOD)])
+    router.ask("s", "u", Queries)
+    assert slept == [800.0] and seen == ["big", "big", "small"]
+
+
+def test_invalid_json_error_is_retried_not_fatal():
+    bad = (400, {}, '{"error":{"code":"json_validate_failed"}}')
+    router, seen, _ = make([bad, ok(GOOD)])
+    assert router.ask("s", "u", Queries).queries == ["a"]
+    assert seen == ["big", "big"]

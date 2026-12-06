@@ -14,7 +14,8 @@ from tools.definitions.http import tls_context
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
 TPM = 8000  # account limit per model, tokens per minute
-MAX_WAIT = 90
+MAX_WAIT = 900  # a rate limit up to 15 min is waited out; longer is likely the daily quota
+MAX_TOTAL_WAIT = 1500  # never wait more than 25 min in one run
 log = logging.getLogger("router")
 
 
@@ -79,6 +80,7 @@ class ModelRouter:
         self.window = {m: deque() for m in self.models}
         self.tokens_used = 0
         self.fallbacks_used = 0
+        self.waited = 0.0
 
     def _pace(self, model: str, estimate: int) -> None:
         window = self.window[model]
@@ -104,6 +106,8 @@ class ModelRouter:
             raise _Retry(wait, f"rate limit, retry after {wait:.0f} s")
         if status >= 500:
             raise _Retry(5, f"provider error {status}")
+        if status == 400 and "json_validate_failed" in body:
+            raise _Retry(0, "model could not produce valid JSON")  # a try again may work
         if status != 200:
             raise LLMError(f"{model}: HTTP {status}: {body[:300]}")
         data = json.loads(body)
@@ -145,7 +149,11 @@ class ModelRouter:
                 except _Retry as exc:
                     last = f"{model}: {exc}"
                     log.warning("%s", last)
-                    if exc.wait > MAX_WAIT:  # likely the daily quota: do not loop
-                        break
+                    if exc.wait > MAX_WAIT or self.waited + exc.wait > MAX_TOTAL_WAIT:
+                        break  # likely the daily quota: do not loop
+                    if exc.wait >= 30:
+                        log.warning("waiting %.0f s for the provider limit; the run continues",
+                                    exc.wait)
+                    self.waited += exc.wait
                     self.sleep(exc.wait)
         raise LLMError(f"all models failed. Last: {last}")
