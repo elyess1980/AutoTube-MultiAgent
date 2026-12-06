@@ -7,7 +7,9 @@ from PIL import Image, ImageDraw
 from tools.definitions.slides_tool import THEMES, _font
 from tools.definitions.text import plain
 
-MAX_WORDS = 7
+MAX_WORDS = 9  # the text shrinks to fit, so a whole phrase beats a cut one
+CONNECTORS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the",
+              "to", "with"}
 
 
 def headline(title: str) -> str:
@@ -18,7 +20,10 @@ def headline(title: str) -> str:
         if len(first.split()) >= 3:
             title = first
             break
-    return " ".join(title.split()[:MAX_WORDS])
+    words = title.split()[:MAX_WORDS]
+    while len(words) > 3 and words[-1].lower() in CONNECTORS:  # never end on "by", "of"...
+        words.pop()
+    return " ".join(words)
 
 
 def _lines(draw, words: list[str], font, width: int) -> list[str]:

@@ -121,3 +121,11 @@ def test_upload_follows_only_a_fresh_approval(approved, answer, uploads):
 
     review_and_publish(*approved, "Inside The How", person, lambda *a: sent.append(a) or "id")
     assert len(sent) == uploads
+
+
+def test_headline_keeps_a_whole_phrase_and_never_ends_on_a_connector():
+    assert headline("How 3D Printing Builds Objects Layer by Layer: The Science") == (
+        "How 3D Printing Builds Objects Layer by Layer")
+    assert headline("Inside a Modern Air Conditioner: How Heat Moves From Inside to Outside") == (
+        "Inside a Modern Air Conditioner")
+    assert not headline("One Two Three Four Five Six Seven Eight Nine of Ten").endswith(" of")
