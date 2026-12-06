@@ -28,3 +28,12 @@ def test_an_invented_sentence_solves_nothing():
 def test_a_large_deletion_is_refused():
     sentences = TEXT.split(". ")[:4]
     assert cut_problems(router(*sentences), TEXT, ["a"]) == (TEXT, [], set())
+
+
+def test_a_script_slightly_short_after_cuts_is_a_warning_not_a_block():
+    from orchestration.graph import length_problem
+    assert length_problem(1000, False) == ("", False)
+    assert length_problem(823, True)[1] is False
+    assert length_problem(823, False)[1] is True
+    assert length_problem(600, True)[1] is True
+    assert length_problem(1500, True)[1] is True

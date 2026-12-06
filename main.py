@@ -12,7 +12,7 @@ from database import db
 from governance.guardrails.safety import redact_secrets, setup_logging
 from orchestration.approval import open_file
 from orchestration.graph import archive_attempt, build_graph
-from orchestration.guided import new_video
+from orchestration.guided import auto_video, new_video
 from orchestration.production import produce
 from orchestration.publish import publish, review_and_publish
 from orchestration.router import LLMError, ModelRouter
@@ -28,6 +28,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--new", action="store_true", help="guided: topic to upload")
+    group.add_argument("--auto", action="store_true",
+                       help="scheduled: make one video, stop before review")
     group.add_argument("--suggest", action="store_true", help="propose topics")
     group.add_argument("--topic", help="write a script for a new topic")
     group.add_argument("--resume", type=int, help="continue a video by its id")
@@ -51,7 +53,7 @@ def main() -> int:
                 print(f"- {topic}{used}")
             return 0
         channel = rules["youtube"]["channel_title"]
-        if args.new:
+        if args.new or args.auto:
             def write(video_id, folder):
                 topic = conn.execute("SELECT topic FROM videos WHERE id = ?",
                                      (video_id,)).fetchone()["topic"]
@@ -63,6 +65,10 @@ def main() -> int:
                 voice = load_voice(rules["voice"]["piper_model"])
                 produce(conn, video_id, folder, voice, router)
 
+            if args.auto:
+                return auto_video(conn, ROOT / "output" / "videos",
+                                  lambda: suggest_topics(router),
+                                  lambda topics: rate_topics(router, topics), write, render)
             return new_video(conn, ROOT / "output" / "videos", channel,
                              lambda: suggest_topics(router),
                              lambda topics: rate_topics(router, topics),

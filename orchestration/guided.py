@@ -71,3 +71,36 @@ def _finish(conn, video_id, videos, channel, write, render, publish_gate, say) -
     else:
         say(f"Rien n'a été envoyé. Pour décider plus tard : uv run python main.py --review {video_id}")
     return 0
+
+
+def auto_video(conn, videos: Path, suggest, rate, write, render, say=print) -> int:
+    """Scheduled run: pick the best-rated topic, write and render, then STOP.
+
+    Never reviews, approves or uploads: the person does that later with --new or --review.
+    """
+    marks = ",".join("?" * len(UNFINISHED))
+    row = conn.execute(f"SELECT id, topic FROM videos WHERE status IN ({marks}) "
+                       "ORDER BY id DESC LIMIT 1", UNFINISHED).fetchone()
+    if row:
+        say(f"Video {row['id']} is unfinished or waiting for review ({row['topic']}): nothing new made.")
+        return 0
+    used = {r["topic_key"] for r in conn.execute("SELECT topic_key FROM videos")}
+    topics = [t for t in suggest() if db.topic_key(t) not in used]
+    rated = [t for t in rate(topics) if t["score"] > 0] if topics else []
+    if not rated:
+        say("No rated topic: nothing made.")
+        return 1
+    video_id = db.add_topic(conn, plain(rated[0]["topic"]))
+    folder = videos / str(video_id)
+    say(f"Auto: video {video_id}: {plain(rated[0]['topic'])}")
+    problems = write(video_id, folder)
+    if db.get_status(conn, video_id) not in (S.REVIEWED, S.RENDERED):
+        for problem in problems:
+            say(f"Problem: {problem}")
+        db.set_status(conn, video_id, S.FAILED)  # so a failed script never blocks the next run
+        say(f"Video {video_id} marked FAILED (topic not reused).")
+        return 1
+    if db.get_status(conn, video_id) is S.REVIEWED:
+        render(video_id, folder)
+    say(f"Video {video_id} is ready and WAITING for your review: main.py --review {video_id}")
+    return 0

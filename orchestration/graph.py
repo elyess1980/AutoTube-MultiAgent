@@ -75,6 +75,20 @@ def render_markdown(title: str, sections: list[dict], facts: list[dict],
     return "\n".join(lines)
 
 
+SHORT_AFTER_CUTS = 0.85
+
+
+def length_problem(total: int, cut: bool) -> tuple[str, bool]:
+    """(message, blocks). A script a little short only because wrong or repeated sentences were
+    deleted is accurate, so it is shown as a warning; too long, or much too short, still blocks."""
+    text = f"script is {total} words, need {MIN_TOTAL} to {MAX_TOTAL}"
+    if MIN_TOTAL <= total <= MAX_TOTAL:
+        return "", False
+    if cut and total < MIN_TOTAL and total >= SHORT_AFTER_CUTS * MIN_TOTAL:
+        return text + " (short because sentences were removed)", False
+    return text, True
+
+
 def build_graph(router, conn, max_rounds: int = 2):
     def research_node(state: State):
         if _load(state["folder"], "facts.json") is None:
@@ -176,8 +190,9 @@ def build_graph(router, conn, max_rounds: int = 2):
         if sum(len(s["claims"]) for s in sections) < 4:
             unresolved.append("fewer than 4 sourced claims in the whole script")
         total = sum(len(s["narration"].split()) for s in sections)
-        if not MIN_TOTAL <= total <= MAX_TOTAL:
-            unresolved.append(f"script is {total} words, need {MIN_TOTAL} to {MAX_TOTAL}")
+        problem, is_blocking = length_problem(total, bool(removed))
+        if problem:
+            (unresolved if is_blocking else warnings).append(problem)
         _save(folder, "script.json", {"title": outline["title"], "sections": sections,
                                       "warnings": warnings, "removed": removed})
         (Path(folder) / "script.md").write_text(

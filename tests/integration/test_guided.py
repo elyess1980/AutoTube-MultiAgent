@@ -68,3 +68,61 @@ def test_an_unfinished_video_is_resumed_without_new_suggestions(tmp_path):
                      rate=None, write=write, render=lambda *a: steps.append("render"),
                      publish_gate=lambda *a: None, ask=lambda _: "o", say=lambda _: None)
     assert code == 0 and steps == [("write", video_id), "render"]
+
+
+def run_auto(tmp_path, existing=None, score=5):
+    from orchestration.guided import auto_video
+    conn = db.connect(":memory:")
+    if existing:
+        old = db.add_topic(conn, "Old topic")
+        for status in (S.RESEARCHED, S.SCRIPTED, S.REVIEWED, S.RENDERED):
+            db.set_status(conn, old, status)
+            if status is existing:
+                break
+    steps = []
+
+    def write(video_id, folder):
+        steps.append("write")
+        for status in (S.RESEARCHED, S.SCRIPTED, S.REVIEWED):
+            db.set_status(conn, video_id, status)
+        return []
+
+    code = auto_video(
+        conn, tmp_path, suggest=lambda: ["How engines work"],
+        rate=lambda t: [{"topic": t[0], "score": score, "french": "", "difficulty": "facile",
+                         "visuals": 4, "reason": "r"}],
+        write=write, render=lambda *a: steps.append("render"), say=lambda _: None)
+    return code, steps
+
+
+def test_auto_makes_one_video_and_never_reaches_the_gate(tmp_path):
+    assert run_auto(tmp_path) == (0, ["write", "render"])
+
+
+def test_auto_does_nothing_while_a_video_waits_for_review(tmp_path):
+    assert run_auto(tmp_path, existing=S.RENDERED) == (0, [])
+
+
+def test_auto_does_nothing_without_a_rated_topic(tmp_path):
+    assert run_auto(tmp_path, score=0) == (1, [])
+
+
+def test_auto_marks_a_failed_script_so_it_does_not_block_the_next_run(tmp_path):
+    from orchestration.guided import auto_video
+    conn = db.connect(":memory:")
+
+    def write(video_id, folder):
+        for status in (S.RESEARCHED, S.SCRIPTED):
+            db.set_status(conn, video_id, status)
+        return ["unsupported claim"]
+
+    rate = lambda t: [{"topic": t[0], "score": 5, "french": "", "difficulty": "facile",
+                       "visuals": 4, "reason": "r"}]
+    code = auto_video(conn, tmp_path, lambda: ["How engines work"], rate, write,
+                      lambda *a: None, say=lambda _: None)
+    assert code == 1
+    assert db.get_status(conn, 1) is S.FAILED
+    # the next run picks another topic instead of being stuck on the failed one
+    assert auto_video(conn, tmp_path, lambda: ["How engines work", "How locks work"], rate,
+                      write, lambda *a: None, say=lambda _: None) == 1
+    assert db.get_status(conn, 2) is S.FAILED
