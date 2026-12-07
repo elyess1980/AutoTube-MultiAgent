@@ -136,3 +136,32 @@ def test_wikipedia_is_read_as_clean_article_text():
     text = read_page("https://en.wikipedia.org/wiki/3D_printing", fetcher=api)
     assert "3D printing builds objects. == Process ==" in text
     assert "titles=3D_printing" in seen[0] and "explaintext=1" in seen[0]
+
+
+def test_wide_trends_ask_two_categories_merge_and_sort(monkeypatch):
+    from urllib.parse import parse_qs, urlparse
+
+    from tools.definitions.trending_tool import get_youtube_trends_wide
+
+    monkeypatch.setenv("YOUTUBE_API_KEY", "test")
+    searches = []
+
+    def fetcher(url, **kwargs):
+        query = parse_qs(urlparse(url).query)
+        if "/search" in url:
+            searches.append(query)
+            ids = ["a", "b"] if query["videoCategoryId"] == ["28"] else ["b", "c"]
+            return json.dumps({"items": [{"id": {"videoId": i}} for i in ids]}).encode(), ""
+        items = [{"id": "a", "snippet": {"title": "How Cables Work"}, "statistics": {"viewCount": "5"}},
+                 {"id": "b", "snippet": {"title": "GTA 6 trailer"}, "statistics": {"viewCount": "9"}},
+                 {"id": "c", "snippet": {"title": "Why Tides Happen"},
+                  "statistics": {"viewCount": "50"}}]
+        return json.dumps({"items": items}).encode(), ""
+
+    videos = get_youtube_trends_wide(fetcher=fetcher)
+    assert [q["videoCategoryId"] for q in searches] == [["28"], ["27"]]
+    assert all("q" not in q and q["order"] == ["viewCount"] for q in searches)
+    assert [v["title"] for v in videos] == ["Why Tides Happen", "How Cables Work"]
+    monkeypatch.delenv("YOUTUBE_API_KEY")
+    with pytest.raises(http.ToolError):
+        get_youtube_trends_wide(fetcher=fetcher)

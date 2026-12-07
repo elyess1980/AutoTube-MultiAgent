@@ -67,6 +67,7 @@ For upload, create an OAuth "Desktop app" client in Google Cloud, save it as
 ## Use
     uv run --env-file .env python main.py --new                 # topic to upload, guided
     uv run --env-file .env python main.py --auto                # pick best topic, make video, STOP
+    uv run --env-file .env python main.py --new --wide         # wider topic search (Science and Education)
     uv run --env-file .env python main.py --review ID           # watch, then APPROVE or REJECT
     uv run ruff check . ; uv run pytest -q
     uv run --env-file .env python -m evals.suites.run_evals

@@ -39,6 +39,8 @@ def main() -> int:
     group.add_argument("--login", action="store_true", help="sign in to the YouTube channel")
     group.add_argument("--upload", type=int, help="upload an approved video as private")
     group.add_argument("--thumbnail", type=int, help="draw and open a video's thumbnail")
+    parser.add_argument("--wide", action="store_true",
+                        help="with --new/--auto/--suggest: wider topic search (Science and Education)")
     parser.add_argument("--preview", action="store_true", help="with --render: first section only")
     args = parser.parse_args()
     setup_logging()
@@ -47,7 +49,7 @@ def main() -> int:
     conn = db.connect()
     try:
         if args.suggest:
-            for topic in suggest_topics(router):
+            for topic in suggest_topics(router, args.wide):
                 used = " (already used)" if db.topic_key(topic) in {
                     r["topic_key"] for r in conn.execute("SELECT topic_key FROM videos")} else ""
                 print(f"- {topic}{used}")
@@ -67,10 +69,10 @@ def main() -> int:
 
             if args.auto:
                 return auto_video(conn, ROOT / "output" / "videos",
-                                  lambda: suggest_topics(router),
+                                  lambda: suggest_topics(router, args.wide),
                                   lambda topics: rate_topics(router, topics), write, render)
             return new_video(conn, ROOT / "output" / "videos", channel,
-                             lambda: suggest_topics(router),
+                             lambda: suggest_topics(router, args.wide),
                              lambda topics: rate_topics(router, topics),
                              write, render, review_and_publish)
         if args.login:

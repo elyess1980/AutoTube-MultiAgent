@@ -177,3 +177,13 @@ to the small fallback model, which answered HTTP 400 "failed to validate JSON", 
 Fix: waits up to 15 min are waited out (at most 25 min in a run), and that 400 is retried instead of
 fatal. Progress is saved, so --new then "o" resumes. Not yet confirmed live. The real quota of the free
 tier is not known to me; several attempts in one day can exhaust it.
+
+## Wider topic search (--wide), not yet verified live
+A manual YouTube search (this week, 3 to 20 min, by popularity) showed a 2.8 million view explainer
+that our phrase search never saw: our top result was about 70 thousand. Likely causes (hypotheses, not
+tested): the API searches titles and descriptions for the phrase, returns at most 50 results, and our
+filters remove some videos. `--wide` asks instead for the most viewed videos of the last 7 days in the
+Science and Technology and Education categories (US, English, 4 to 20 min), then the same AI step keeps
+the explainers. The phrase search stays the default. Risks: more non-explainers, bigger topics with
+harder sources, so more failed scripts; the quota cost is small (two searches of 100 units). The popular
+list is still a sample of YouTube, not search volume.

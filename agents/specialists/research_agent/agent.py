@@ -22,15 +22,18 @@ def _flat(text: str) -> str:
     return " ".join(re.sub(r"\[\d+\]", "", text).split()).casefold()
 
 
-def suggest_topics(router) -> list[str]:
-    """Show the signals used, then propose original topics. Falls back to Hacker News."""
+def suggest_topics(router, wide: bool = False) -> list[str]:
+    """Show the signals used, then propose topics. Falls back to Hacker News.
+
+    wide: the most viewed Science & Technology and Education videos instead of a phrase search."""
     tools = get_tools("research_agent")
     try:
-        videos = tools["get_youtube_trends"](15)
+        videos = tools["get_youtube_trends_wide" if wide else "get_youtube_trends"](
+            20 if wide else 15)
         if not videos:
             raise ToolError("YouTube returned no videos")
         print("Popular on YouTube (last 7 days):")
-        for video in videos[:10]:
+        for video in videos[:15 if wide else 10]:
             print(f"  {video['views']:>10,} views | {video['title']}")
         titles = [v["title"] for v in videos]
     except ToolError as exc:

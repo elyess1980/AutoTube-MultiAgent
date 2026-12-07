@@ -62,3 +62,44 @@ def get_youtube_trends(limit: int = 15, days: int = 7, fetcher=fetch) -> list[di
                            "views": int(item.get("statistics", {}).get("viewCount", 0)),
                            "url": "https://www.youtube.com/watch?v=" + item["id"]})
     return sorted(videos, key=lambda v: v["views"], reverse=True)[:limit]
+
+
+CATEGORIES = ("28", "27")  # YouTube categories: Science & Technology, Education
+
+
+def _video_rows(ids: list[str], key: str, fetcher) -> list[dict]:
+    """Title, views and link of videos in English whose title passes the filters."""
+    videos = []
+    for start in range(0, len(ids), 50):  # the API takes 50 ids at most
+        details = {"part": "snippet,statistics", "id": ",".join(ids[start:start + 50]), "key": key}
+        data = json.loads(fetcher(YOUTUBE + "videos?" + urlencode(details))[0])
+        for item in data.get("items", []):
+            title = html.unescape(item["snippet"]["title"])
+            language = item["snippet"].get("defaultAudioLanguage", "en")
+            if language.startswith("en") and is_suitable(title) and not find_injection(title):
+                videos.append({"title": title,
+                               "views": int(item.get("statistics", {}).get("viewCount", 0)),
+                               "url": "https://www.youtube.com/watch?v=" + item["id"]})
+    return videos
+
+
+def get_youtube_trends_wide(limit: int = 20, days: int = 7, fetcher=fetch) -> list[dict]:
+    """Most viewed medium-length videos of the last days in the Science & Technology and
+    Education categories (US, English). Wider than get_youtube_trends: no phrase is required,
+    so it also holds videos that are not explainers; the topic prompt keeps the explainers."""
+    key = os.environ.get("YOUTUBE_API_KEY", "").strip()
+    if not key:
+        raise ToolError("YOUTUBE_API_KEY is missing")
+    since = (datetime.now(UTC) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ids: list[str] = []
+    for category in CATEGORIES:
+        search = {"part": "snippet", "type": "video", "order": "viewCount",
+                  "publishedAfter": since, "videoCategoryId": category,
+                  "videoDuration": "medium", "relevanceLanguage": "en", "regionCode": "US",
+                  "safeSearch": "strict", "maxResults": 50, "key": key}
+        found = json.loads(fetcher(YOUTUBE + "search?" + urlencode(search))[0])
+        ids += [item["id"]["videoId"] for item in found.get("items", [])]
+    ids = list(dict.fromkeys(ids))
+    if not ids:
+        return []
+    return sorted(_video_rows(ids, key, fetcher), key=lambda v: v["views"], reverse=True)[:limit]
