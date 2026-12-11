@@ -187,3 +187,143 @@ Science and Technology and Education categories (US, English, 4 to 20 min), then
 the explainers. The phrase search stays the default. Risks: more non-explainers, bigger topics with
 harder sources, so more failed scripts; the quota cost is small (two searches of 100 units). The popular
 list is still a sample of YouTube, not search volume.
+
+## D19 - Check Wikipedia depth before proposing a topic
+
+Video 7 (runaway truck ramps) was a popular topic but stopped at 2 verified facts (needed 8):
+its Wikipedia page is short and the other pages read were general (friction, inclined plane).
+The gate worked (no unsupported claims, 26,916 tokens spent) but the user lost 5 minutes.
+`wiki_coverage` (code, no model) measures the longest of the two best Wikipedia matches.
+Below `MIN_COVERAGE` (9,000 characters, a guess) the topic gets -10 score and a warning in the list.
+Not verified live: the threshold and the search words are untested against real pages.
+
+## D20 - Every concept needs facts before writing starts
+
+Video 8 (undersea cable cut): research passed (12 facts, incl. The Verge) but only about one
+fact concerned repairs, the heart of the topic. Section 5 invented details (ROV, splicing, tests)
+and the fact check rejected it three times (83,267 tokens spent). The check was right; the research
+was unbalanced. Fix: `weak_concepts` (code, keyword match on 5-letter stems, topic words ignored)
+finds concepts with fewer than 2 facts; up to 2 are searched again directly and 2 new pages each
+are read. Limits: keyword matching is rough, extra pages can still be thin, not yet verified live.
+
+## D21 - A rejected section triggers one targeted search
+
+D20 (keyword detection of weak concepts) did not fire on video 8: "ship" matched facts about
+cable-laying ships, so the repair section still had no repair facts and was rejected again.
+The reliable signal is the reviewer itself. When a section is rejected, `research_more` asks
+for one 2-4 word query (prompt FOCUS, v6.5), reads up to 2 pages not read before, adds the verified
+facts to facts.json and puts them first in that section's fact list, then the normal rewrite runs.
+Limits: once per section, at most 3 sections per script (token budget); extra pages may still lack the
+facts; not verified live. A test caught one real bug: a section with no assigned facts fell back to
+all facts, and boosting narrowed it to the new ones only (fixed).
+
+## D22 - Less waste in the targeted search
+
+Video 8, second run: `--resume` repeated searches for sections already searched in the first run
+(the state lived only in memory), and read pages unrelated to the topic (an HDTV page, a list of WWII
+Japanese ships), spending free Groq tokens for nothing. Fixes: `boosted.json` keeps which sections
+were searched (a `--regenerate` archives it with the other files); `relevant()` reads a page only if its
+title shares a word with the topic and title plus snippet share two words with the query. Deliberately
+strict: a missed page means the section is rejected as before, a wrong page costs tokens.
+Not verified live.
+
+## D23 - Section length follows the number of facts
+
+Video 8 failed on its last section: sources had no repair details, yet every section had to reach
+130 words, so the writer filled the gap with invented steps (ROV, splicing, tests) that the reviewer
+rightly rejected, over and over, spending free Groq tokens (and falling back to the weaker 20b model
+17 times). Fix: a section with fewer than 3 sourced facts has a lower floor (`section_floor`: 60 words
+for 0 or 1 fact, 100 for 2, 130 from 3 facts); the rewrite instruction then says "write less, add
+nothing the facts do not say"; a script of at least 600 words is accepted with a warning when sections
+are short for that reason (below 870, the normal floor). Trade-off: a thin topic gives a shorter video
+(about 3.5 to 5 minutes) instead of an invented one. The hypothesis (length pressure causes invention)
+is likely but not proven; not verified live.
+
+## D24 - The person can add sources when facts are missing
+
+Facts are the limit of this project: Wikipedia, arXiv and Hacker News do not cover every popular topic
+(runaway truck ramps, cable repair procedures). Rather than invent text, or reuse another creator's
+video (policy risk, no verifiable quote), the system now says what is missing and lets the person
+supply links: `--resume ID --sources LINK1 LINK2`. The links go through the same rules as any page
+(public HTTPS only, injection filter, the quote must be on the page). If facts already exist, the new
+facts are added and the outline and drafts are dropped so the script is planned again from all of them;
+otherwise the links are kept in `sources.json` for the research step. A failed research now names the
+concepts with little or nothing found. Limits: the person must find good pages; nothing is verified
+live yet; a link may be paywalled or blocked, in which case it is reported and skipped.
+
+## D25 - The model reviewer can be switched off (experiment)
+
+The owner asked to see what happens without the model reviewer, to compare speed and token use.
+`content.llm_review` in `governance/policies/rules.yaml` (false for this experiment) skips the two
+model reviews (per section and whole script). Code checks still run: length, numbers must appear in a
+source quote, quotes must be on the page, repeated sentences. The script then carries the warning
+"the model reviewer is OFF ... read every sentence yourself", and the human approval gate and
+private upload are unchanged. Known cost: invented details without a number (a robot splicing fibres)
+are no longer caught by anything but the human review. To compare: same topic, reviewer on and off.
+Not verified live.
+
+## D26 - Lighter review (risk-based) instead of switching it off
+
+The owner first asked to switch the model reviewer off, then chose to lighten it. The off switch
+(`llm_review`) stays in `rules.yaml`, set to true. The reviewer (prompt 6.6) now flags only risky
+statements without a fact: numbers, dates, names, places, quantities, specific events, rankings
+and superlatives, health or safety claims. Textbook definitions, widely known general principles in
+everyday words, broad mechanism descriptions and analogies are no longer flagged, and the writer may
+use such principles (rule 1c). The final editor ignores harmless simplifications. Rounds: section
+revisions 2 to 1 (`max_revision_rounds`), whole-script revisions 2 to 1 (`FINAL_ROUNDS`).
+Expected effect: fewer rejections and about half the tokens per rejected section. Risk: a
+plausible but wrong general statement may pass; the human review is the last check. Not verified live.
+
+## D27 - The final editor now sees the sourced facts
+
+Video 8, reviewer lightened: the final editor kept rejecting section 3 for "an imagined event (PEACE cable
+cut on 4 March 2025)". A search of facts.json showed the fact was sourced (Wikipedia PEACE Cable, with its quote).
+The editor received only the draft, so it judged from memory and called a sourced event imagined; the
+earlier analysis that the date was invented was wrong (my error). `review_script` now receives the
+facts and quotes (prompt 6.7: a statement supported by a given fact is neither imagined nor inaccurate).
+Cost: about 1.5 to 2k tokens more per whole-script review. Not verified live.
+
+## D28 - Two blockers that were only strictness
+
+Video 8 after D27: the accuracy flags were gone, but the script was still blocked by (1) a section of
+128 words against a floor of 130 and (2) "concept not explained: Signal loss". Neither is an invented
+fact. Now a section up to 10% under its floor is accepted (`LENGTH_TOLERANCE`), and a missing concept is
+a warning shown at the human review, not a blocker. Accuracy problems still block. Risk: a thinner
+explanation can reach the review; the person sees the warning in script.md. Not verified live.
+
+## D29 - `--trending`: topics from what people read now
+
+Asked: choose topics from what people search or share now instead of the most viewed videos of the
+week. X has no free official access and the news itself does not fit the channel (politics and
+military excluded, no sourced pages yet, big channels publish first), so the news is used only as a
+hint. `--trending` (with --new, --auto or --suggest; not with --wide) reads BBC technology and
+science RSS headlines and Hacker News, then one model call turns them into timeless "how does X
+work" topics (prompt 6.9). First real run: it worked, but English Wikipedia's most read list was
+only celebrities, films and deaths (removed), one topic came from no signal (now every idea must
+name a listed signal, otherwise dropped), two topics were too narrow or too wide (prompt now asks
+for 5 to 8 minute general topics), and special hyphens showed as boxes (`clean_topic`). The usual
+rating and Wikipedia coverage check still follow. Whether it improves views is unknown and must be
+judged from Studio numbers.
+
+## D30 - A stopped video leaves a reason, and the numbers are now read
+
+Written after an outside review of the code and of the channel.
+
+1. Three videos (3, 5, 6) were `failed` with no reason kept anywhere: the message died with the
+   window, and `FAILED` had no way back, so their files were stranded. Now `db.fail()` stores a
+   short reason in a new `note` column (secrets redacted, one line, 500 characters at most), the CLI
+   marks the video failed when it catches an error, `--list` shows every video with its reason, and
+   `--retry ID` moves a failed video back to `idea` so `--resume ID` uses the files already on disk.
+   The database gets the column through a small `_migrate()` step: the existing file is kept.
+2. `--stats` reads views, likes and comments of the published videos through the YouTube Data API
+   (OAuth token already granted, read-only, no model, no cost) and writes `output/stats.json`. It
+   answers the question the channel could not answer before: which topics people watch. First real
+   run on 11 December 2026: air conditioner 94 views, neural networks 46, thermal paste 21, cable 10,
+   data centres 5. The order of the three failed topics is now decided by these numbers, not by taste.
+3. The description now holds a chapters list built from the real durations written by the render
+   (`work/seg_N_*.json`), never estimated from word counts, and it is dropped when a section is
+   shorter than 10 seconds or when fewer than three chapters exist (YouTube rules). It also states
+   that every diagram is drawn by this program.
+
+Not verified: `--stats` was run live and matched YouTube Studio; `--retry` and the chapters were
+covered by tests only, on a rendered video they have not been seen yet.

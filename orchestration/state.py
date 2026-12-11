@@ -29,7 +29,7 @@ ALLOWED_TRANSITIONS: dict[VideoStatus, set[VideoStatus]] = {
     S.APPROVED: {S.UPLOADED, S.RENDERED, S.FAILED},
     S.REJECTED: {S.SCRIPTED},
     S.UPLOADED: set(),
-    S.FAILED: set(),
+    S.FAILED: {S.IDEA},  # retry: the files on the disk are used again
 }
 
 

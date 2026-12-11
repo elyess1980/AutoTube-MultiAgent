@@ -68,3 +68,74 @@ def test_wrap_untrusted_can_start_later_in_the_text():
     text = "First part. " * 10 + "Second part here."
     assert "Second part here." in wrap_untrusted(text, "https://a.org", 50, start=120)
     assert "First part" not in wrap_untrusted(text, "https://a.org", 50, start=120)
+
+
+def fact(text):
+    return {"id": "F1", "fact": text, "quote": text, "url": "u"}
+
+
+def test_weak_concept_is_found_by_keywords_not_in_the_topic():
+    topic = "What happens when a deep-sea internet cable is cut and how repairs are done"
+    concepts = [{"name": "Cable repair ship", "query": "cable repair ship"},
+                {"name": "Fibre light signal", "query": "fiber light signal"}]
+    facts = [fact("Light signals travel in the fibre."), fact("Fibre carries light signal data."),
+             fact("A repair ship lifts the cable.")]
+    weak = research_agent.weak_concepts(facts, concepts, topic)
+    assert [c["name"] for c in weak] == ["Cable repair ship"]
+
+
+def test_weak_concept_is_searched_again_and_its_facts_added(monkeypatch):
+    searched, read = [], []
+    results = [{"url": "https://en.wikipedia.org/wiki/Tide", "title": "t", "snippet": "s"}]
+
+    def search(q, n):
+        searched.append(q)
+        extra = [{"url": "https://example.org/ships", "title": "t", "snippet": "s"}]
+        return {"results": results if len(searched) == 1 else extra, "errors": []}
+
+    def reader(url, n, start=0):
+        read.append(url)
+        return f'<web_data source="{url}">\n{TEXT}\n</web_data>'
+
+    monkeypatch.setitem(registry.TOOLS, "web_search", search)
+    monkeypatch.setitem(registry.TOOLS, "read_page", reader)
+    monkeypatch.setattr(research_agent, "weak_concepts",
+                        lambda f, c, t: c if "https://example.org/ships" not in read else [])
+    research_agent.research(Router(), "tides", [{"name": "ships", "query": "ships"}])
+    assert "https://example.org/ships" in read
+    assert searched == ["ships", "ships"]
+
+
+def test_sources_from_the_person_are_read_and_verified(monkeypatch):
+    calls = []
+
+    def read(url, n, start=0):
+        calls.append(url)
+        body = TEXT if start == 0 else ""
+        return f'<web_data source="{url}">\n{body}\n</web_data>'
+
+    monkeypatch.setitem(registry.TOOLS, "read_page", read)
+    known = [{"id": "F1", "fact": "f", "quote": TEXT, "url": "https://old.org"}]
+    new = research_agent.read_sources(
+        Router(), "tides", ["https://mine.org/a", "https://old.org", "https://mine.org/a"], known)
+    assert {f["url"] for f in new} == {"https://mine.org/a"}
+    assert new[0]["id"] == "F2" and len(new) == 4
+    assert "https://old.org" not in calls  # already used: not read again
+
+
+def test_unreadable_link_is_skipped_not_fatal(monkeypatch, capsys):
+    def read(url, n, start=0):
+        raise ToolError("unsafe URL refused")
+
+    monkeypatch.setitem(registry.TOOLS, "read_page", read)
+    assert research_agent.read_sources(Router(), "t", ["http://127.0.0.1/x"], []) == []
+    assert "Lien ignoré" in capsys.readouterr().out
+
+
+def test_failure_message_names_the_missing_concepts_and_the_sources_option(monkeypatch):
+    tools(monkeypatch, parts=1)
+    monkeypatch.setattr(research_agent, "MIN_FACTS", 99)
+    concepts = [{"name": "Repair vessels", "query": "repair vessels"}]
+    with pytest.raises(ToolError) as error:
+        research_agent.research(Router(), "tides", concepts)
+    assert "--sources" in str(error.value) and "Repair vessels" in str(error.value)

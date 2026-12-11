@@ -9,7 +9,8 @@ content:
   language: en
   every_claim_needs_source: true
   independent_sources_for_news: 2
-  max_revision_rounds: 2
+  max_revision_rounds: 1
+  llm_review: true  # true = a model also reads every draft for unsourced claims (slower, uses tokens)
 upload:
   require_human_approval: true
   privacy: private

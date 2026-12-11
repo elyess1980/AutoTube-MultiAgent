@@ -4,6 +4,7 @@ import html
 import json
 import os
 import re
+import xml.etree.ElementTree as ET
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
@@ -103,3 +104,28 @@ def get_youtube_trends_wide(limit: int = 20, days: int = 7, fetcher=fetch) -> li
     if not ids:
         return []
     return sorted(_video_rows(ids, key, fetcher), key=lambda v: v["views"], reverse=True)[:limit]
+
+
+FEEDS = ("https://feeds.bbci.co.uk/news/technology/rss.xml",
+         "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml")
+
+
+def get_news_headlines(limit: int = 30, fetcher=fetch) -> list[dict]:
+    """Technology and science headlines from public RSS feeds. Titles only, never read as facts.
+
+    A feed that fails is skipped; all of them failing is an error."""
+    titles, failures = [], 0
+    for url in FEEDS:
+        try:
+            body = fetcher(url)[0]
+            if b"<!DOCTYPE" in body.upper() or b"<!ENTITY" in body.upper():
+                raise ToolError("feed refused: it declares entities")
+            for item in ET.fromstring(body).iter("item"):
+                title = html.unescape((item.findtext("title") or "").strip())
+                if title and is_suitable(title) and not find_injection(title):
+                    titles.append({"title": title})
+        except (ToolError, ET.ParseError):
+            failures += 1
+    if failures == len(FEEDS):
+        raise ToolError("no news feed could be read")
+    return list({t["title"]: t for t in titles}.values())[:limit]

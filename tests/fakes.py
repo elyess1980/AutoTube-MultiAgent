@@ -19,6 +19,8 @@ class FakeRouter:
             return sc.ScriptReview(missing_concepts=[], issues=[])
         if schema is sc.Fixes:
             return sc.Fixes(fixes=[])
+        if schema is sc.Query:
+            return sc.Query(query="language models")
         if schema is sc.Picks:
             return sc.Picks(urls=["https://a.org/1", "https://b.org/2", "https://invented.org"])
         if schema is sc.Extraction:

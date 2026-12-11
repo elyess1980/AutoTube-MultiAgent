@@ -68,9 +68,20 @@ For upload, create an OAuth "Desktop app" client in Google Cloud, save it as
     uv run --env-file .env python main.py --new                 # topic to upload, guided
     uv run --env-file .env python main.py --auto                # pick best topic, make video, STOP
     uv run --env-file .env python main.py --new --wide         # wider topic search (Science and Education)
+    uv run --env-file .env python main.py --resume 8 --sources LINK1 LINK2   # your own links for missing facts
     uv run --env-file .env python main.py --review ID           # watch, then APPROVE or REJECT
     uv run ruff check . ; uv run pytest -q
     uv run --env-file .env python -m evals.suites.run_evals
+
+## Turnkey routine (no cost, about 30 minutes a day)
+    uv run --env-file .env python main.py --auto      # 1. make one video, no model review needed from you
+    uv run --env-file .env python main.py --review ID # 2. watch it, type APPROVE
+    uv run --env-file .env python main.py --list      # 3. what is done, and why a video stopped
+    uv run --env-file .env python main.py --stats     # 4. views of the published videos
+
+`--retry ID` makes a failed video usable again: its files are kept, so `--resume ID` continues
+where it stopped. `--stats` reads views, likes and comments and writes `output/stats.json`: use it
+to choose the next topics, instead of guessing.
 
 `--auto` is meant for a scheduled run. It never reviews, approves or uploads: it stops with a
 rendered video waiting for `--review`, and does nothing while another video is unfinished.

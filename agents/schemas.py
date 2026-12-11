@@ -13,6 +13,15 @@ class TopicIdeas(Strict):
     topics: list[str]
 
 
+class TrendingIdea(Strict):
+    topic: str
+    signal: str  # the listed headline or story this topic comes from, copied exactly
+
+
+class TrendingIdeas(Strict):
+    ideas: list[TrendingIdea]
+
+
 class Queries(Strict):
     queries: list[str]
 
@@ -59,6 +68,10 @@ class Review(Strict):
 
 class Concept(Strict):
     name: str
+    query: str
+
+
+class Query(Strict):
     query: str
 
 

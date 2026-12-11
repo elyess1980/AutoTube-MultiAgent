@@ -6,6 +6,7 @@ Code only. The person chooses the topic and gives the approval; nothing here can
 import re
 from pathlib import Path
 
+from agents.specialists.research_agent.agent import MIN_COVERAGE
 from database import db
 from orchestration.state import VideoStatus as S
 from tools.definitions.text import plain
@@ -21,7 +22,12 @@ def show_topics(rated: list[dict], say=print) -> None:
         if item["french"]:
             say(f"   {plain(item['french'])}")
         say(f"   Difficulté : {item['difficulty']} | Schémas : {item['visuals']}/5 | "
-            f"{plain(item['reason'])}\n")
+            f"{plain(item['reason'])}")
+        chars = item.get("wiki", -1)
+        if chars >= 0:
+            say(f"   Wikipédia : {chars:,} caractères" + (
+                "  <== ATTENTION : peu de sources, risque d'échec" if chars < MIN_COVERAGE else ""))
+        say("")
 
 
 def new_video(conn, videos: Path, channel: str, suggest, rate, write, render, publish_gate,
@@ -97,8 +103,9 @@ def auto_video(conn, videos: Path, suggest, rate, write, render, say=print) -> i
     if db.get_status(conn, video_id) not in (S.REVIEWED, S.RENDERED):
         for problem in problems:
             say(f"Problem: {problem}")
-        db.set_status(conn, video_id, S.FAILED)  # so a failed script never blocks the next run
-        say(f"Video {video_id} marked FAILED (topic not reused).")
+        # so a failed script never blocks the next run, and the reason stays for --list
+        db.fail(conn, video_id, "; ".join(problems) or "the script did not pass the checks")
+        say(f"Video {video_id} marked FAILED (topic not reused). Reason: main.py --list")
         return 1
     if db.get_status(conn, video_id) is S.REVIEWED:
         render(video_id, folder)

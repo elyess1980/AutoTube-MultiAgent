@@ -165,3 +165,58 @@ def test_wide_trends_ask_two_categories_merge_and_sort(monkeypatch):
     monkeypatch.delenv("YOUTUBE_API_KEY")
     with pytest.raises(http.ToolError):
         get_youtube_trends_wide(fetcher=fetcher)
+
+
+RSS = (b"<?xml version='1.0'?><rss><channel><item><title>New battery stores more power</title>"
+       b"</item><item><title>Election results announced</title></item></channel></rss>")
+
+
+def test_news_headlines_are_read_and_filtered():
+    from tools.definitions.trending_tool import get_news_headlines
+    titles = [h["title"] for h in get_news_headlines(fetcher=fake(RSS, "text/xml"))]
+    assert titles == ["New battery stores more power"]  # duplicates merged, blocked word dropped
+
+
+def test_news_feed_with_entities_is_refused():
+    from tools.definitions.trending_tool import get_news_headlines
+    bomb = b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><rss><item><title>&a;</title></item></rss>'
+    with pytest.raises(http.ToolError):
+        get_news_headlines(fetcher=fake(bomb, "text/xml"))
+
+
+def test_suggest_trending_keeps_only_ideas_with_a_real_signal(capsys):
+    from agents import schemas as sc
+    from agents.specialists.research_agent import agent
+
+    class Router:
+        seen = ""
+
+        def ask(self, system, user, schema, **kwargs):
+            Router.seen = user
+            return sc.TrendingIdeas(ideas=[
+                sc.TrendingIdea(topic="How do undersea cables work?", signal="Cable cut again"),
+                sc.TrendingIdea(topic="How do sewage plants work?", signal="not in the list"),
+                sc.TrendingIdea(topic="How does large\u2011scale storage work?",
+                                signal="a compiler story")])
+
+    def tools():
+        def broken(n):
+            raise http.ToolError("down")
+        return {"get_news_headlines": broken,
+                "get_trending_topics": lambda n: [{"title": "Cable cut again"},
+                                                  {"title": "A compiler story"}]}
+
+    original = agent.get_tools
+    agent.get_tools = lambda name: tools()
+    try:
+        topics = agent.suggest_trending(Router())
+    finally:
+        agent.get_tools = original
+    assert topics == ["How do undersea cables work?", "How does large-scale storage work?"]
+    assert "Cable cut again" in Router.seen
+    assert "unavailable" in capsys.readouterr().out
+
+
+def test_clean_topic_removes_special_hyphens_and_invisible_characters():
+    from agents.specialists.research_agent.agent import clean_topic
+    assert clean_topic("large\u2011scale\u00a0plant\u200b  works") == "large-scale plant works"

@@ -8,8 +8,16 @@ from governance.guardrails.safety import check_claims
 from prompts.library import prompts
 
 MIN_WORDS, MAX_WORDS = 130, 240  # per section, a loose guard
+THIN_FACTS = 3  # a section with fewer sourced facts may be shorter than MIN_WORDS
+THIN_TOTAL = 600  # lowest accepted script when sections are short because facts are few
 MIN_TOTAL, MAX_TOTAL = 870, 1370  # whole script: about 5 to 8 minutes at 172 words/min
+LENGTH_TOLERANCE = 0.9  # a section up to 10% under its floor is accepted (128 words vs 130)
 MAX_CUT_SHARE = 0.35  # never delete more than this share of a section
+
+
+def section_floor(fact_count: int) -> int:
+    """Shortest accepted section. Few facts means a shorter section, never invented filler."""
+    return MIN_WORDS if fact_count >= THIN_FACTS else max(60, 40 * fact_count + 20)
 
 
 def numbers(text: str) -> set[str]:
@@ -21,8 +29,9 @@ def code_checks(section: Section, facts: list[dict]) -> list[str]:
     """Deterministic checks that need no model."""
     problems = []
     words = len(section.narration.split())
-    if not MIN_WORDS <= words <= MAX_WORDS:
-        problems.append(f"length is {words} words, need {MIN_WORDS} to {MAX_WORDS}")
+    floor = section_floor(len(facts))
+    if not floor * LENGTH_TOLERANCE <= words <= MAX_WORDS:
+        problems.append(f"length is {words} words, need {floor} to {MAX_WORDS}")
     by_id = {f["id"]: f for f in facts}
     if section.claims:
         claims = [{"text": c.text,
@@ -35,9 +44,10 @@ def code_checks(section: Section, facts: list[dict]) -> list[str]:
     return problems
 
 
-def review(router, section: Section, facts: list[dict]) -> list[str]:
+def review(router, section: Section, facts: list[dict], llm: bool = True) -> list[str]:
+    """llm=False: code checks only (length, numbers, quotes); no model reads the draft."""
     problems = code_checks(section, facts)
-    if problems:
+    if problems or not llm:
         return problems
     claims = "\n".join(f"- {c.text} {c.fact_ids}" for c in section.claims)
     user = (
@@ -64,13 +74,20 @@ def repeated_sentences(narrations: list[str]) -> list[tuple[int, str]]:
     return problems
 
 
-def review_script(router, title: str, sections: list[Section],
-                  concepts: list[dict]) -> list[tuple[int, str]]:
-    """Whole-script review. Section 0 means the script as a whole."""
+def review_script(router, title: str, sections: list[Section], concepts: list[dict],
+                  llm: bool = True, facts: list[dict] | None = None) -> list[tuple[int, str]]:
+    """Whole-script review. Section 0 means the script as a whole. llm=False: repeats only.
+
+    facts: the sourced facts, so the editor can tell a sourced event from an imagined one."""
     found = repeated_sentences([s.narration for s in sections])
+    if not llm:
+        return found
     names = "; ".join(c["name"] for c in concepts)
     body = "\n\n".join(f"[Section {n}] {s.narration}" for n, s in enumerate(sections, 1))
-    user = f"<topic>{title}</topic>\nConcepts: {names}\n<draft>\n{body}\n</draft>"
+    user = f"<topic>{title}</topic>\nConcepts: {names}\n"
+    if facts:
+        user += f"<facts>\n{format_facts(facts, True)}\n</facts>\n"
+    user += f"<draft>\n{body}\n</draft>"
     result = router.ask(prompts.FINAL_REVIEW, user, ScriptReview, max_tokens=2500, effort="medium")
     found += [(i.section if 1 <= i.section <= len(sections) else 0,
                ("accuracy: " if i.accuracy else "") + i.problem) for i in result.issues]

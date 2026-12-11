@@ -101,11 +101,12 @@ def test_final_editor_triggers_one_rewrite(tmp_path):
     assert router.calls.count("Section") == 7
 
 
-def test_missing_concept_blocks_the_script(tmp_path):
+def test_missing_concept_is_shown_not_blocking(tmp_path):
     conn, video_id, out = run(Editor(5, missing=True), tmp_path)
-    assert out["problems"] == ["script: concept not explained: backpropagation"]
-    assert db.get_status(conn, video_id) is S.SCRIPTED
-    assert "UNRESOLVED" in (tmp_path / "script.md").read_text()
+    assert out["problems"] == []
+    assert db.get_status(conn, video_id) is S.REVIEWED
+    assert "WARNING: script: concept not explained: backpropagation" in (
+        tmp_path / "script.md").read_text()
 
 
 def test_regenerate_keeps_old_attempt_and_resets(tmp_path):
@@ -138,8 +139,10 @@ def test_repetition_and_one_fact_one_section():
 def test_final_editor_rounds_are_bounded(tmp_path):
     router = Editor(50)
     conn, video_id, out = run(router, tmp_path)
-    assert router.calls.count("ScriptReview") == 3
-    assert router.calls.count("Section") == 8
+    from orchestration.graph import FINAL_ROUNDS
+
+    assert router.calls.count("ScriptReview") == FINAL_ROUNDS + 1
+    assert router.calls.count("Section") == 6 + FINAL_ROUNDS  # one rewrite per round
     assert out["problems"] == []  # a style problem is shown to the person, it does not block
     assert db.get_status(conn, video_id) is S.REVIEWED
     assert "WARNING: section 2: repeats section 1" in (tmp_path / "script.md").read_text()
@@ -167,3 +170,123 @@ def test_fact_ids_never_reach_the_narration():
     text = "A neuron is a function (F1). It has a bias [F2, F8] and more (F12)."
     assert clean_narration(text) == "A neuron is a function. It has a bias and more."
     assert clean_narration("Press (F5 key) to reload.") == "Press (F5 key) to reload."
+
+
+def test_rejected_section_triggers_one_targeted_search(tmp_path, monkeypatch):
+    seen = []
+    known = [{"url": u, "title": "t", "snippet": "s"} for u in ("https://a.org/1", "https://b.org/2")]
+    extra = {"url": "https://c.org/3", "title": "Language models", "snippet": "language models"}
+
+    def search(q, n):  # the extra page is offered only after the first research is saved
+        later = (tmp_path / "facts.json").exists()
+        return {"results": known + ([extra] if later else []), "errors": []}
+
+    def read(url, n, start=0):
+        seen.append(url)
+        return QUOTE_B if "b.org" in url else QUOTE_A
+
+    monkeypatch.setitem(registry.TOOLS, "web_search", search)
+    monkeypatch.setitem(registry.TOOLS, "read_page", read)
+    _, _, out = run(FakeRouter(["revise"]), tmp_path)
+    assert "https://c.org/3" in (tmp_path / "facts.json").read_text()
+    assert seen.count("https://c.org/3") == 1  # one search, for the rejected section only
+    assert out["problems"] == []
+
+
+def test_no_new_search_when_nothing_is_rejected(tmp_path):
+    router = FakeRouter()
+    run(router, tmp_path)
+    assert router.calls.count("Query") == 0
+
+
+def test_boosts_are_capped(tmp_path):
+    router = FakeRouter(["revise"] * 50)
+    run(router, tmp_path)
+    assert router.calls.count("Query") <= 3
+
+
+def test_boost_is_not_repeated_on_a_later_run(tmp_path, monkeypatch):
+    extra = {"url": "https://c.org/3", "title": "Language models", "snippet": "language models"}
+    known = [{"url": u, "title": "t", "snippet": "s"} for u in ("https://a.org/1", "https://b.org/2")]
+
+    def search(q, n):
+        later = (tmp_path / "facts.json").exists()
+        return {"results": known + ([extra] if later else []), "errors": []}
+
+    monkeypatch.setitem(registry.TOOLS, "web_search", search)
+    monkeypatch.setitem(registry.TOOLS, "read_page",
+                        lambda url, n, start=0: QUOTE_B if "b.org" in url else QUOTE_A)
+    conn, video_id, _ = run(FakeRouter(["revise"]), tmp_path)
+    assert (tmp_path / "boosted.json").exists()
+    again = FakeRouter(["revise"])
+    build_graph(again, conn).invoke(
+        {"video_id": video_id, "topic": "How language models work", "folder": str(tmp_path),
+         "problems": []})
+    assert again.calls.count("Query") == 0
+
+
+def test_irrelevant_pages_are_not_read(tmp_path, monkeypatch):
+    seen = []
+    off = {"url": "https://c.org/3", "title": "Japanese navy ships", "snippet": "language models"}
+    known = [{"url": u, "title": "t", "snippet": "s"} for u in ("https://a.org/1", "https://b.org/2")]
+
+    def search(q, n):
+        later = (tmp_path / "facts.json").exists()
+        return {"results": known + ([off] if later else []), "errors": []}
+
+    monkeypatch.setitem(registry.TOOLS, "web_search", search)
+    monkeypatch.setitem(registry.TOOLS, "read_page",
+                        lambda url, n, start=0: seen.append(url) or QUOTE_A)
+    run(FakeRouter(["revise"]), tmp_path)
+    assert "https://c.org/3" not in seen
+
+
+def test_sources_are_added_and_the_script_is_planned_again(tmp_path, monkeypatch):
+    from orchestration.graph import add_sources
+
+    run(FakeRouter(), tmp_path)
+    before = (tmp_path / "facts.json").read_text().count('"id"')
+    monkeypatch.setitem(registry.TOOLS, "read_page",
+                        lambda url, n, start=0: QUOTE_A if start == 0 else "")
+    added = add_sources(FakeRouter(), tmp_path, "How language models work", ["https://mine.org/1"])
+    assert added > 0
+    assert (tmp_path / "facts.json").read_text().count('"id"') == before + added
+    assert not (tmp_path / "outline.json").exists()
+    assert not list(tmp_path.glob("draft_*.json"))
+    assert "https://mine.org/1" in (tmp_path / "sources.json").read_text()
+
+
+def test_sources_before_research_are_kept_for_the_research_step(tmp_path):
+    from orchestration.graph import add_sources
+
+    assert add_sources(FakeRouter(), tmp_path, "t", ["https://mine.org/1"]) == 0
+    assert "https://mine.org/1" in (tmp_path / "sources.json").read_text()
+
+
+def test_model_reviewer_can_be_turned_off(tmp_path):
+    class NoReview(FakeRouter):
+        def ask(self, system, user, schema, **kw):
+            assert schema.__name__ not in ("Review", "ScriptReview"), "the model reviewer ran"
+            return super().ask(system, user, schema, **kw)
+
+    router = NoReview()
+    conn = db.connect(":memory:")
+    video_id = db.add_topic(conn, "How language models work")
+    out = build_graph(router, conn, 2, llm_review=False).invoke(
+        {"video_id": video_id, "topic": "How language models work", "folder": str(tmp_path),
+         "problems": []})
+    assert "the model reviewer is OFF" in (tmp_path / "script.md").read_text()
+    assert out["problems"] == []
+
+
+def test_final_editor_receives_the_sourced_facts(tmp_path):
+    class Spy(FakeRouter):
+        seen = ""
+
+        def ask(self, system, user, schema, **kw):
+            if schema.__name__ == "ScriptReview":
+                Spy.seen = user
+            return super().ask(system, user, schema, **kw)
+
+    run(Spy(), tmp_path)
+    assert "<facts>" in Spy.seen and "predicts the next token" in Spy.seen

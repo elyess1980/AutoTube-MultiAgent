@@ -5,9 +5,11 @@ import re
 import sqlite3
 from pathlib import Path
 
+from governance.guardrails.safety import redact_secrets
 from orchestration.state import ALLOWED_TRANSITIONS, VideoStatus
 
 DEFAULT_DB = Path(__file__).parent / "autotube.db"
+NOTE_MAX = 500  # a stored reason is one short line, never a whole log
 
 
 def connect(path: Path | str = DEFAULT_DB) -> sqlite3.Connection:
@@ -20,11 +22,20 @@ def connect(path: Path | str = DEFAULT_DB) -> sqlite3.Connection:
             topic_key TEXT NOT NULL UNIQUE,
             status TEXT NOT NULL,
             approved_sha256 TEXT,
+            note TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )"""
     )
+    _migrate(conn)
     conn.commit()
     return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add the columns a database made by an older version does not have yet."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(videos)")}
+    if "note" not in columns:
+        conn.execute("ALTER TABLE videos ADD COLUMN note TEXT")
 
 
 def topic_key(topic: str) -> str:
@@ -87,15 +98,37 @@ def mark_uploaded(conn: sqlite3.Connection, video_id: int, *files: Path | str) -
     _move(conn, video_id, VideoStatus.UPLOADED, sha)
 
 
+def fail(conn: sqlite3.Connection, video_id: int, reason: str) -> None:
+    """Mark the video FAILED and keep the reason, so no work stops without a trace."""
+    text = " ".join(redact_secrets(str(reason)).split())[:NOTE_MAX]
+    status = get_status(conn, video_id)
+    with conn:
+        conn.execute("UPDATE videos SET note = ? WHERE id = ?", (text, video_id))
+    if VideoStatus.FAILED in ALLOWED_TRANSITIONS[status]:
+        _move(conn, video_id, VideoStatus.FAILED, None)
+
+
+def all_videos(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return list(conn.execute("SELECT id, status, topic, note FROM videos ORDER BY id"))
+
+
 def _move(conn: sqlite3.Connection, video_id: int, new: VideoStatus, sha: str | None) -> None:
     old = get_status(conn, video_id)
     if new not in ALLOWED_TRANSITIONS[old]:
         raise ValueError(f"illegal transition: {old} -> {new}")
-    with conn:
+    with conn:  # the reason of a failure stays; any other move clears it
         conn.execute(
-            "UPDATE videos SET status = ?, approved_sha256 = ? WHERE id = ?",
-            (new, sha, video_id),
+            "UPDATE videos SET status = ?, approved_sha256 = ?, "
+            "note = CASE WHEN ? = 'failed' THEN note ELSE NULL END WHERE id = ?",
+            (new, sha, new, video_id),
         )
+
+
+def retry(conn: sqlite3.Connection, video_id: int) -> None:
+    """Make a FAILED video usable again. Its files stay, so the run continues where it stopped."""
+    if get_status(conn, video_id) is not VideoStatus.FAILED:
+        raise ValueError("only a failed video can be retried")
+    _move(conn, video_id, VideoStatus.IDEA, None)
 
 
 def reset_for_rewrite(conn: sqlite3.Connection, video_id: int) -> None:
