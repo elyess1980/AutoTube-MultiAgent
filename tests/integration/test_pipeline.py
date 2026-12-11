@@ -290,3 +290,21 @@ def test_final_editor_receives_the_sourced_facts(tmp_path):
 
     run(Spy(), tmp_path)
     assert "<facts>" in Spy.seen and "predicts the next token" in Spy.seen
+
+
+def test_short_section_is_a_warning_not_a_block(tmp_path):
+    from agents import schemas as sc
+
+    class Half(FakeRouter):
+        def ask(self, system, user, schema, **kwargs):
+            out = super().ask(system, user, schema, **kwargs)
+            if schema is sc.Section:
+                out.narration = "word. " * 100  # under the 130 word floor, impossible to cut up
+            return out
+
+    _, _, out = run(Half(), tmp_path)
+    # the whole script is short too, and that one still stops the video (a 3 minute video)
+    assert out["problems"] == ["script is 600 words, need 870 to 1370"]
+    document = (tmp_path / "script.md").read_text()
+    assert "WARNING: section 1: length is 100 words" in document
+    assert "UNRESOLVED: section 1: length" not in document

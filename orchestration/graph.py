@@ -20,6 +20,7 @@ from agents.specialists.review_agent.agent import (
     THIN_FACTS,
     THIN_TOTAL,
     cut_problems,
+    is_length,
     review,
     review_script,
     section_floor,
@@ -230,8 +231,12 @@ def build_graph(router, conn, max_rounds: int = 2, llm_review: bool = True):
             warnings.append("the model reviewer is OFF: only code checks ran, so unsourced details "
                             "may remain. Read every sentence yourself before approving")
         for n, draft in enumerate(drafts, 1):
-            blocking = [(p, True) for p in section_problems[n]]
-            blocking += [(p, p.startswith("accuracy: ")) for m, p in overall if m == n]
+            # deleting sentences can repair a wrong statement, never a short section: a short
+            # section is shown to the person instead of stopping the whole video
+            warnings += [f"section {n}: {p}" for p in section_problems[n] if is_length(p)]
+            blocking = [(p, True) for p in section_problems[n] if not is_length(p)]
+            blocking += [(p, p.startswith("accuracy: "))
+                         for m, p in overall if m == n and not is_length(p)]
             if not blocking:
                 continue
             text, cut, solved = cut_problems(router, draft.narration, [p for p, _ in blocking])

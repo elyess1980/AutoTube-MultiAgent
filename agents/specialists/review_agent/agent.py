@@ -44,6 +44,11 @@ def code_checks(section: Section, facts: list[dict]) -> list[str]:
     return problems
 
 
+def is_length(problem: str) -> bool:
+    """A section that is too short. Deleting sentences cannot repair it, so it never blocks."""
+    return problem.startswith("length is ")
+
+
 def review(router, section: Section, facts: list[dict], llm: bool = True) -> list[str]:
     """llm=False: code checks only (length, numbers, quotes); no model reads the draft."""
     problems = code_checks(section, facts)
