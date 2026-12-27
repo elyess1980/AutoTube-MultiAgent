@@ -1,4 +1,4 @@
-# Contributing to {{PROJECT_NAME}}
+# Contributing to AutoTube-MultiAgent
 
 Thank you for considering a contribution! This project is maintained by elyess1980.
 
