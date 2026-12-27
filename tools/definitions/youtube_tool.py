@@ -6,6 +6,7 @@ Always private, always declares synthetic media. Tokens stay in token.json and a
 import base64
 import hashlib
 import json
+import os
 import secrets
 import time
 import urllib.error
@@ -43,6 +44,10 @@ def send(method: str, url: str, headers: dict, body: bytes | None = None):
 
 
 def _client() -> dict:
+    client_id = os.environ.get("YOUTUBE_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()
+    if client_id and client_secret:
+        return {"client_id": client_id, "client_secret": client_secret}
     if not CLIENT_FILE.exists():
         raise ToolError("client_secret.json is missing")
     return json.loads(CLIENT_FILE.read_text(encoding="utf-8"))["installed"]
@@ -111,13 +116,15 @@ def login(transport=send, show=webbrowser.open) -> None:
 
 
 def access_token(transport=send) -> str:
-    if not TOKEN_FILE.exists():
-        raise ToolError("not signed in. Run: main.py --login")
+    refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()
+    if not refresh_token:
+        if not TOKEN_FILE.exists():
+            raise ToolError("not signed in. Run: main.py --login")
+        refresh_token = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))["refresh_token"]
     client = _client()
-    saved = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
     return _token_request({
         "client_id": client["client_id"], "client_secret": client["client_secret"],
-        "refresh_token": saved["refresh_token"], "grant_type": "refresh_token"},
+        "refresh_token": refresh_token, "grant_type": "refresh_token"},
         transport)["access_token"]
 
 
