@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 
 from database import db
@@ -37,8 +38,12 @@ def publish(conn, video_id: int, folder: Path, channel: str, transport=youtube.s
     if not youtube_id:
         raise ToolError("no video id in the answer: check YouTube Studio")
     privacy = result.get("status", {}).get("privacyStatus")
-    record.write_text(json.dumps({"state": "uploaded", "youtube_id": youtube_id,
-                                  "privacy": privacy}), encoding="utf-8")
+    record.write_text(json.dumps({
+        "state": "uploaded",
+        "youtube_id": youtube_id,
+        "privacy": privacy,
+        "uploaded_at": datetime.now(UTC).isoformat(),
+    }), encoding="utf-8")
     db.mark_uploaded(conn, video_id, *files)
     if privacy != "private":
         raise ToolError(f"WARNING: YouTube reports privacy '{privacy}'. Open YouTube Studio now")
@@ -58,3 +63,19 @@ def review_and_publish(conn, video_id: int, folder: Path, channel: str, reviewer
         return None
     print("Uploading as PRIVATE... do not close this window.")
     return publisher(conn, video_id, folder, channel)
+
+
+def upload_status(folder: Path) -> dict | None:
+    """Return the parsed upload.json record for a video folder, or None."""
+    record = folder / "upload.json"
+    if not record.exists():
+        return None
+    return json.loads(record.read_text(encoding="utf-8"))
+
+
+def publish_approved(conn, video_id: int, folder: Path, channel: str,
+                     transport=youtube.send) -> str | None:
+    """Publish only if the video is already in APPROVED status."""
+    if db.get_status(conn, video_id) is not S.APPROVED:
+        return None
+    return publish(conn, video_id, folder, channel, transport)

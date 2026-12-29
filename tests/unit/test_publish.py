@@ -5,7 +5,12 @@ from PIL import Image
 
 from database import db
 from orchestration.approval import review
-from orchestration.publish import publish, review_and_publish
+from orchestration.publish import (
+    publish,
+    publish_approved,
+    review_and_publish,
+    upload_status,
+)
 from orchestration.state import VideoStatus as S
 from tools.definitions import youtube_tool as youtube
 from tools.definitions.http import ToolError
@@ -129,3 +134,31 @@ def test_headline_keeps_a_whole_phrase_and_never_ends_on_a_connector():
     assert headline("Inside a Modern Air Conditioner: How Heat Moves From Inside to Outside") == (
         "Inside a Modern Air Conditioner")
     assert not headline("One Two Three Four Five Six Seven Eight Nine of Ten").endswith(" of")
+
+
+def test_env_var_credentials_work_without_json_files(approved, monkeypatch):
+    conn, video_id, tmp_path = approved
+    (tmp_path / "client.json").unlink()
+    (tmp_path / "token.json").unlink()
+    monkeypatch.setenv("YOUTUBE_CLIENT_ID", "env-id")
+    monkeypatch.setenv("YOUTUBE_CLIENT_SECRET", "env-secret")
+    monkeypatch.setenv("YOUTUBE_REFRESH_TOKEN", "env-refresh")
+    google = FakeGoogle()
+    assert publish(conn, video_id, tmp_path, "Inside The How", google) == "abc"
+    status = upload_status(tmp_path)
+    assert status is not None
+    assert status["state"] == "uploaded"
+    assert status["youtube_id"] == "abc"
+    assert "uploaded_at" in status
+
+
+def test_publish_approved_requires_approved_status(approved):
+    conn, video_id, tmp_path = approved
+    assert upload_status(tmp_path) is None
+    db.set_status(conn, video_id, S.RENDERED)
+    google = FakeGoogle()
+    assert publish_approved(conn, video_id, tmp_path, "Inside The How", google) is None
+    assert google.calls == []
+    review(conn, video_id, tmp_path, ask=lambda _: "APPROVE", show=lambda p: None,
+           interactive=True)
+    assert publish_approved(conn, video_id, tmp_path, "Inside The How", google) == "abc"
